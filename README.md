@@ -16,7 +16,7 @@ Then click on the map where they should appear.
 
 ## Twitch sub rewards
 
-Subs on your Twitch channel can bring in colonists and supplies. In **Options → Mod settings → Twitch Colonists**, tick **Connect to Twitch chat** and enter your channel name. The connection is anonymous and read-only: no login or token needed. The status line shows whether it's connected. In game, while the connection is enabled, a line under the date and season shows the channel in green when connected and red when not; hover it for details. If an established connection drops, you get a red letter (subs made while it's down aren't rewarded); it reconnects by itself and a message tells you when it's back.
+Subs on your Twitch channel can bring in colonists and supplies. In **Options → Mod settings → Twitch Colonists**, tick **Connect to Twitch chat** and enter your channel name. The connection is anonymous and read-only: no login or token needed. The status line shows whether it's connected. In game, while the connection is enabled, a line under the date and season shows the channel in green when connected, yellow while connecting and red when it's down; hover it for details. If an established connection drops, you get a red letter (subs made while it's down aren't rewarded); it reconnects by itself and a message tells you when it's back.
 
 Each sub is worth points by tier: Tier 1 and Prime are worth 1, Tier 2 is worth 2, Tier 3 is worth 5. Continuing a gifted sub counts as 1. Rewards are set as tiers ("every N points given at once earn one X"). The default:
 

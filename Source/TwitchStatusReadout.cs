@@ -27,20 +27,31 @@ namespace TwitchColonists
             __2 -= LineHeight;
         }
 
+        private static readonly Color Green = new Color(0.45f, 0.9f, 0.45f);
+        private static readonly Color Yellow = new Color(1f, 0.85f, 0.35f);
+        private static readonly Color Red = new Color(1f, 0.4f, 0.4f);
+
+        /// <summary>
+        /// One short line whatever the state, so it fits the narrow date column: the color says
+        /// connected (green), connecting (yellow) or down (red); the tooltip has the full status.
+        /// Never wraps; a long channel name is cut with "...".
+        /// </summary>
         private static void Draw(Rect line)
         {
             string channel = TwitchChatClient.Channel;
-            bool connected = TwitchChatClient.Connected;
+            string text = channel.NullOrEmpty()
+                ? "MassColonists_Twitch_ReadoutNoChannel".Translate()
+                : "MassColonists_Twitch_Readout".Translate(channel);
 
             Text.Font = GameFont.Small;
             Text.Anchor = TextAnchor.MiddleRight; // matches the right-aligned date text
-            GUI.color = connected ? new Color(0.45f, 0.9f, 0.45f) : new Color(1f, 0.4f, 0.4f);
-            Widgets.Label(new Rect(line.x, line.y, line.width - 7f, line.height), channel.NullOrEmpty()
-                ? "MassColonists_Twitch_ReadoutNoChannel".Translate()
-                : connected
-                    ? "MassColonists_Twitch_ReadoutConnected".Translate(channel)
-                    : "MassColonists_Twitch_ReadoutDisconnected".Translate(channel));
+            bool wrap = Text.WordWrap;
+            Text.WordWrap = false;
+            Rect label = new Rect(line.x, line.y, line.width - 7f, line.height);
+            GUI.color = TwitchChatClient.Connected ? Green : TwitchChatClient.Connecting ? Yellow : Red;
+            Widgets.Label(label, text.Truncate(label.width));
             GUI.color = Color.white;
+            Text.WordWrap = wrap;
             Text.Anchor = TextAnchor.UpperLeft;
             TooltipHandler.TipRegion(line, () => TwitchChatClient.Status, 0x7C6A9B1);
         }

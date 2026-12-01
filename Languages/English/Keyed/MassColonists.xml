@@ -55,7 +55,6 @@
   <MassColonists_Twitch_LogRetriggerConfirm>Re-trigger the reward from {0} ({1})? It is handled again as if it had just arrived.</MassColonists_Twitch_LogRetriggerConfirm>
   <MassColonists_Twitch_LogRetriggerNeedsGame>Load a colony to re-trigger events.</MassColonists_Twitch_LogRetriggerNeedsGame>
   <MassColonists_Twitch_NoMap>Could not deliver the Twitch reward from {0}: no colony map.</MassColonists_Twitch_NoMap>
-  <MassColonists_Twitch_ReadoutConnected>● Twitch: #{0}</MassColonists_Twitch_ReadoutConnected>
-  <MassColonists_Twitch_ReadoutDisconnected>● Twitch: #{0} (not connected)</MassColonists_Twitch_ReadoutDisconnected>
-  <MassColonists_Twitch_ReadoutNoChannel>● Twitch: no channel set</MassColonists_Twitch_ReadoutNoChannel>
+  <MassColonists_Twitch_Readout>● Twitch: #{0}</MassColonists_Twitch_Readout>
+  <MassColonists_Twitch_ReadoutNoChannel>● Twitch: no channel</MassColonists_Twitch_ReadoutNoChannel>
 </LanguageData>

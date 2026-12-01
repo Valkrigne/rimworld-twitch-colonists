@@ -48,6 +48,7 @@ namespace TwitchColonists
         public static volatile string Status = "Not connected";
         /// <summary>For the in-game status line: joined right now, and the channel of the running session (null when stopped).</summary>
         public static volatile bool Connected;
+        public static volatile bool Connecting; // an attempt is in progress (not yet joined)
         public static volatile string Channel;
         /// <summary>
         /// Counts unexpected drops of an established connection (not failed connect attempts, a Stop(),
@@ -85,6 +86,7 @@ namespace TwitchColonists
             Session session = current;
             current = null;
             Connected = false;
+            Connecting = false;
             Channel = null;
             if (session == null)
                 return;
@@ -101,6 +103,7 @@ namespace TwitchColonists
                 try
                 {
                     Status = "Connecting to #" + session.channel + "...";
+                    Connecting = true;
                     using (var tcp = new TcpClient())
                     {
                         session.tcp = tcp;
@@ -127,6 +130,7 @@ namespace TwitchColonists
                                 {
                                     Status = "Connected to #" + session.channel;
                                     Connected = true;
+                                    Connecting = false;
                                     delayMs = 2000;
                                     joined = true;
                                     Connects++;
@@ -150,7 +154,10 @@ namespace TwitchColonists
                         Status = "Disconnected (" + e.Message + "), retrying...";
                 }
                 if (!session.stopped)
+                {
                     Connected = false;
+                    Connecting = false; // waiting to retry; shown as down until the next attempt
+                }
                 if (joined && !reconnectRequested && !session.stopped)
                     Drops++;
                 for (int waited = 0; waited < delayMs && !session.stopped; waited += 250)
