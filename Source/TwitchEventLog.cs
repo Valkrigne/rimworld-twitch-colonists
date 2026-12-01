@@ -105,20 +105,32 @@ namespace TwitchColonists
 
         // Name last, so it may contain anything but tabs and newlines.
         private static string Encode(SubEvent ev) =>
-            "count=" + ev.count + ";points=" + ev.points + ";anonymous=" + (ev.anonymous ? 1 : 0) +
+            "count=" + ev.count + ";bits=" + ev.bits + ";points=" + ev.points + ";anonymous=" + (ev.anonymous ? 1 : 0) +
             ";color=" + OneLine(ev.color ?? "") + ";name=" + OneLine(ev.name ?? "");
 
+        /// <summary>Reads "key=value;...;name=..." in any order; name is last and takes the rest. "bits" is optional (older lines).</summary>
         private static SubEvent? Decode(string data)
         {
-            string[] fields = data.Split(new[] { ';' }, 5);
-            if (fields.Length != 5)
+            var values = new Dictionary<string, string>();
+            int i = 0;
+            while (i < data.Length)
+            {
+                int eq = data.IndexOf('=', i);
+                if (eq < 0)
+                    return null;
+                string key = data.Substring(i, eq - i);
+                int end = key == "name" ? data.Length : data.IndexOf(';', eq);
+                if (end < 0)
+                    end = data.Length;
+                values[key] = data.Substring(eq + 1, end - eq - 1);
+                i = end + 1;
+            }
+            string Get(string key) => values.TryGetValue(key, out string v) ? v : null;
+            if (!int.TryParse(Get("count"), out int c) || !int.TryParse(Get("points"), out int p) ||
+                Get("anonymous") == null || Get("color") == null || string.IsNullOrEmpty(Get("name")))
                 return null;
-            string Value(int i, string key) => fields[i].StartsWith(key + "=") ? fields[i].Substring(key.Length + 1) : null;
-            string count = Value(0, "count"), points = Value(1, "points"), anonymous = Value(2, "anonymous"),
-                color = Value(3, "color"), name = Value(4, "name");
-            if (!int.TryParse(count, out int c) || !int.TryParse(points, out int p) || anonymous == null || color == null || string.IsNullOrEmpty(name))
-                return null;
-            return new SubEvent { count = c, points = p, anonymous = anonymous == "1", color = color, name = name };
+            int.TryParse(Get("bits"), out int b);
+            return new SubEvent { count = c, bits = b, points = p, anonymous = Get("anonymous") == "1", color = Get("color"), name = Get("name") };
         }
     }
 

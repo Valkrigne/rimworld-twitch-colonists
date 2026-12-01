@@ -303,8 +303,10 @@ namespace TwitchColonists
 
         /// <summary>"3 subs, worth 15 points".</summary>
         public static string Worth(SubEvent ev) =>
-            (ev.points == 1 ? "TwitchColonists_Twitch_WorthOnePoint" : ev.count == 1 ? "TwitchColonists_Twitch_WorthOne" : "TwitchColonists_Twitch_Worth")
-                .Translate(ev.count, ev.points);
+            ev.bits > 0
+                ? (ev.points == 1 ? "TwitchColonists_Twitch_WorthBitsOnePoint" : "TwitchColonists_Twitch_WorthBits").Translate(ev.bits, ev.points)
+                : (ev.points == 1 ? "TwitchColonists_Twitch_WorthOnePoint" : ev.count == 1 ? "TwitchColonists_Twitch_WorthOne" : "TwitchColonists_Twitch_Worth")
+                    .Translate(ev.count, ev.points);
 
         public static void Deliver(SubEvent ev, Dictionary<RewardKind, int> option)
         {
@@ -444,6 +446,10 @@ namespace TwitchColonists
                 new FloatMenuOption("1 Tier 3 sub", () => Simulate(SubNoticeKind.Sub, 1, plan: "3000")),
                 new FloatMenuOption("1 gift sub", () => Simulate(SubNoticeKind.Gift, 1)),
                 new FloatMenuOption("3 Tier 2 gift subs", () => SimulateBulk(3, announcementFirst: true, plan: "2000")),
+                new FloatMenuOption("Cheer 499 bits (ignored)", () => SimulateCheer(499)),
+                new FloatMenuOption("Cheer 500 bits", () => SimulateCheer(500)),
+                new FloatMenuOption("Cheer 2600 bits", () => SimulateCheer(2600)),
+                new FloatMenuOption("Anonymous cheer 1000 bits", () => SimulateCheer(1000, anonymous: true)),
             };
             foreach (int subs in new[] { 5, 7, 10 })
             {
@@ -459,6 +465,19 @@ namespace TwitchColonists
                     Simulate(SubNoticeKind.Gift, 0, anonymous: true);
             }));
             Find.WindowStack.Add(new FloatMenu(menu));
+        }
+
+        /// <summary>Through the real parser, so the 500-bit threshold is exercised too.</summary>
+        private static void SimulateCheer(int bits, bool anonymous = false)
+        {
+            string login = anonymous ? "ananonymouscheerer" : "testgifter";
+            string line = "@bits=" + bits + ";color=" + (anonymous ? "" : "#9146FF") + ";display-name=" + (anonymous ? "AnAnonymousCheerer" : "TestGifter") +
+                          " :" + login + "!" + login + "@" + login + ".tmi.twitch.tv PRIVMSG #test :Cheer" + bits + " test";
+            if (SubNoticeParser.TryParse(line, System.DateTime.UtcNow, out SubNotice notice))
+                TwitchChatClient.Notices.Enqueue(notice);
+            else
+                Messages.Message("Simulated cheer of " + bits + " bits ignored (under " + SubNoticeParser.BitsPerPoint + ").",
+                    MessageTypeDefOf.NeutralEvent, historical: false);
         }
 
         private static void SimulateBulk(int subs, bool announcementFirst, string plan = "1000")

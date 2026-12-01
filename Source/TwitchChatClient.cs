@@ -8,12 +8,13 @@ using System.Text;
 using System.Threading;
 namespace TwitchColonists
 {
-    /// <summary>One reward-worthy event: who to credit, how many subs arrived together and what they're worth.</summary>
+    /// <summary>One reward-worthy event: who to credit, how many subs (or bits) arrived together and what they're worth.</summary>
     public struct SubEvent
     {
         public string name;
         public int count;  // subs
-        public int points; // reward value: subs weighted by tier (see SubNoticeParser.PointsPerSub)
+        public int bits;   // bits cheered (a cheer event has no subs)
+        public int points; // reward value: subs weighted by tier, or bits / SubNoticeParser.BitsPerPoint
         public bool anonymous;
         public string color; // chat name color as "#RRGGBB", or empty if the user never set one
     }
@@ -22,6 +23,7 @@ namespace TwitchColonists
         Sub,      // the viewer subscribed themselves (sub, resub, Prime, continuing a gifted sub)
         Gift,     // one gifted sub ("subgift")
         BulkGift, // announcement of N gifted subs ("submysterygift")
+        Cheer,    // a chat message with bits (PRIVMSG with a "bits" tag) worth at least one point
     }
     /// <summary>A parsed Twitch sub notice, before gift grouping.</summary>
     public struct SubNotice
@@ -31,6 +33,7 @@ namespace TwitchColonists
         public string name;
         public int count; // BulkGift only
         public int pointsPerSub; // from the sub tier: 1, 2 or 5
+        public int bits;         // Cheer only
         public bool anonymous;
         public string color;
         public DateTime receivedUtc;
@@ -198,6 +201,11 @@ namespace TwitchColonists
     {
         /// <summary>The login Twitch uses as the gifter on every anonymous gift.</summary>
         private const string AnonymousGifterLogin = "ananonymousgifter";
+        /// <summary>The login Twitch uses for anonymous cheers.</summary>
+        private const string AnonymousCheererLogin = "ananonymouscheerer";
+
+        /// <summary>Bits per reward point. Smaller cheers are ignored, and so is any remainder (1200 bits = 2 points).</summary>
+        public const int BitsPerPoint = 500;
         /// <summary>Reward value of one sub by plan: Tier 2 counts as 2, Tier 3 as 5; Tier 1, Prime and unknown as 1.</summary>
         public static int PointsPerSub(string subPlan)
         {
@@ -216,12 +224,20 @@ namespace TwitchColonists
             int space = line.IndexOf(' ');
             if (space < 0)
                 return false;
-            // After the tags: ":tmi.twitch.tv USERNOTICE #channel[ :message]"
+            // After the tags: ":tmi.twitch.tv USERNOTICE #channel[ :message]" or
+            // ":login!login@login.tmi.twitch.tv PRIVMSG #channel :message" (a cheer carries a "bits" tag)
             string[] parts = line.Substring(space + 1).Split(new[] { ' ' }, 3);
-            if (parts.Length < 2 || parts[1] != "USERNOTICE")
+            if (parts.Length < 2 || (parts[1] != "USERNOTICE" && parts[1] != "PRIVMSG"))
                 return false;
             Dictionary<string, string> tags = ParseTags(line.Substring(1, space - 1));
+            bool cheer = parts[1] == "PRIVMSG";
+            int bits = 0;
+            // Most chat lines are ordinary messages: drop them before doing anything else.
+            if (cheer && (!int.TryParse(Tag(tags, "bits"), out bits) || bits < BitsPerPoint))
+                return false;
             string login = Tag(tags, "login");
+            if (login.Length == 0)
+                login = PrefixNick(parts[0]); // PRIVMSG has no login tag
             string name = Tag(tags, "display-name");
             if (name.Length == 0)
                 name = login;
@@ -235,6 +251,13 @@ namespace TwitchColonists
                 // Absent on giftpaidupgrade/anongiftpaidupgrade (continuing a gift), which count as 1.
                 pointsPerSub = PointsPerSub(Tag(tags, "msg-param-sub-plan")),
             };
+            if (cheer)
+            {
+                notice.kind = SubNoticeKind.Cheer;
+                notice.bits = bits;
+                notice.anonymous = login == AnonymousCheererLogin;
+                return true;
+            }
             switch (Tag(tags, "msg-id"))
             {
                 case "sub":
@@ -254,6 +277,15 @@ namespace TwitchColonists
                     return false;
             }
         }
+        /// <summary>"login" from ":login!login@login.tmi.twitch.tv".</summary>
+        private static string PrefixNick(string prefix)
+        {
+            if (!prefix.StartsWith(":"))
+                return "";
+            int bang = prefix.IndexOf('!');
+            return bang > 1 ? prefix.Substring(1, bang - 1) : prefix.Substring(1);
+        }
+
         private static string Tag(Dictionary<string, string> tags, string key) =>
             tags.TryGetValue(key, out string value) ? value : "";
         private static Dictionary<string, string> ParseTags(string raw)
@@ -321,6 +353,16 @@ namespace TwitchColonists
             if (notice.kind == SubNoticeKind.Sub)
             {
                 output.Add(new SubEvent { name = notice.name, count = 1, points = notice.pointsPerSub, color = notice.color });
+                return;
+            }
+            if (notice.kind == SubNoticeKind.Cheer)
+            {
+                // One message, one cheer: no follow-ups to wait for.
+                output.Add(new SubEvent
+                {
+                    name = notice.name, bits = notice.bits, points = notice.bits / SubNoticeParser.BitsPerPoint,
+                    anonymous = notice.anonymous, color = notice.color,
+                });
                 return;
             }
             // A backlog (e.g. notices queued while in the main menu) can hold a burst that had already

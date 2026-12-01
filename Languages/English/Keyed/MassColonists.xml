@@ -24,7 +24,7 @@
   <TwitchColonists_Twitch_PauseOnChoice>Pause the game while choosing a reward</TwitchColonists_Twitch_PauseOnChoice>
   <TwitchColonists_Twitch_ArmColonists>Twitch colonists arrive armed</TwitchColonists_Twitch_ArmColonists>
   <TwitchColonists_Twitch_ArmColonistsTip>Twitch colonists get gear that fits the colony: research decides how advanced it can be (tribal, industrial or spacer), and it's matched to what your colonists already wear and carry. With this on they also get a weapon (except colonists incapable of violence).</TwitchColonists_Twitch_ArmColonistsTip>
-  <TwitchColonists_Twitch_TiersHeader>Rewards, in points: Tier 1 and Prime subs are worth 1, Tier 2 worth 2, Tier 3 worth 5. Points from subs given at once are split into the largest rewards that fit, the rest into smaller ones. If more than one tier fits, you choose.</TwitchColonists_Twitch_TiersHeader>
+  <TwitchColonists_Twitch_TiersHeader>Rewards, in points: Tier 1 and Prime subs are worth 1, Tier 2 worth 2, Tier 3 worth 5, and every 500 bits in one cheer is worth 1 (smaller cheers don't count). Points from subs given at once are split into the largest rewards that fit, the rest into smaller ones. If more than one tier fits, you choose.</TwitchColonists_Twitch_TiersHeader>
   <TwitchColonists_Twitch_Subs>Points</TwitchColonists_Twitch_Subs>
   <TwitchColonists_Twitch_KindPawn>Colonist named after the subscriber</TwitchColonists_Twitch_KindPawn>
   <TwitchColonists_Twitch_KindSupplyCrate>Supply crate (trader stock)</TwitchColonists_Twitch_KindSupplyCrate>
@@ -35,6 +35,8 @@
   <TwitchColonists_Twitch_ChoiceTitle>{0}: {1}!</TwitchColonists_Twitch_ChoiceTitle>
   <TwitchColonists_Twitch_Worth>{0} subs, worth {1} points</TwitchColonists_Twitch_Worth>
   <TwitchColonists_Twitch_WorthOnePoint>1 sub, worth 1 point</TwitchColonists_Twitch_WorthOnePoint>
+  <TwitchColonists_Twitch_WorthBits>{0} bits, worth {1} points</TwitchColonists_Twitch_WorthBits>
+  <TwitchColonists_Twitch_WorthBitsOnePoint>{0} bits, worth 1 point</TwitchColonists_Twitch_WorthBitsOnePoint>
   <TwitchColonists_Twitch_WorthOne>1 sub, worth {1} points</TwitchColonists_Twitch_WorthOne>
   <TwitchColonists_Twitch_ChoiceHint>Choose a reward.</TwitchColonists_Twitch_ChoiceHint>
   <TwitchColonists_Twitch_Dismiss>Dismiss without reward (hold 3 seconds)</TwitchColonists_Twitch_Dismiss>
