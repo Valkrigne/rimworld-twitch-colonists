@@ -70,6 +70,7 @@ namespace MassColonistsWithRename
             if (Settings.tiers == null) // first run, or settings saved before tiers existed
                 Settings.tiers = TwitchRewardsSettings.DefaultTiers();
             ApplyConnection();
+            new HarmonyLib.Harmony("valkrigne.twitchcolonists").PatchAll(); // TwitchStatusReadout
         }
 
         public override string SettingsCategory() => "MassColonists_Twitch_SettingsCategory".Translate();
@@ -363,10 +364,10 @@ namespace MassColonistsWithRename
             bool numbered = false;
             if (!ev.anonymous)
             {
-                nick = Truncate(ev.name, Dialog_SpawnColonists.MaxNickLength);
+                // One base for the lookup and the nickname, with room for a number (like the dialog), so
+                // a long name's plain and numbered colonists share it: LongTwitchNa, LongTwitchNa2, ...
+                nick = Truncate(ev.name, Dialog_SpawnColonists.MaxNickLength - 4);
                 numbered = count > 1 || MassColonistsDebugActions.HighestExistingNumber(nick) > 0;
-                if (numbered) // leave room for the number, like the dialog
-                    nick = Truncate(ev.name, Dialog_SpawnColonists.MaxNickLength - 4);
             }
             MassColonistsDebugActions.Spawn(new SpawnOptions
             {
@@ -412,8 +413,8 @@ namespace MassColonistsWithRename
 
         /// <summary>
         /// Same generation as the vanilla debug action "Spawn thing set" -> TraderStock: the def's own debug
-        /// params, so a random trader kind of any type. Dropped in pods; items only, so generated slaves
-        /// and animals are discarded.
+        /// params, so a random trader kind of any type. Everything is dropped in pods, including any
+        /// slaves or animals the trader carries.
         /// </summary>
         private static void DropSupplyCrate(IntVec3 cell, Map map)
         {

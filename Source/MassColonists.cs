@@ -37,18 +37,22 @@ namespace MassColonistsWithRename
 
         /// <summary>
         /// Highest N among player pawns nicknamed "{nick}N", so a later batch continues
-        /// the sequence instead of producing duplicates.
+        /// the sequence instead of producing duplicates. A plain "{nick}" counts as 1, so it's
+        /// followed by {nick}2. Case-insensitive. 0 means the nickname isn't used yet.
         /// </summary>
         public static int HighestExistingNumber(string nick)
         {
-            var pattern = new Regex("^" + Regex.Escape(nick) + "(\\d+)$");
+            var pattern = new Regex("^" + Regex.Escape(nick) + "(\\d*)$", RegexOptions.IgnoreCase);
             int highest = 0;
             foreach (Pawn p in PawnsFinder.AllMapsCaravansAndTravellingTransporters_Alive_OfPlayerFaction)
             {
                 if (!(p.Name is NameTriple n) || !n.NickSet)
                     continue;
                 Match m = pattern.Match(n.Nick);
-                if (m.Success && int.TryParse(m.Groups[1].Value, out int num) && num > highest)
+                if (!m.Success)
+                    continue;
+                int num = m.Groups[1].Value.Length == 0 ? 1 : int.TryParse(m.Groups[1].Value, out int parsed) ? parsed : 0;
+                if (num > highest)
                     highest = num;
             }
             return highest;
