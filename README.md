@@ -17,7 +17,7 @@ Gift subs are rewarded once the gifter has gone quiet for 5 seconds, and everyth
 
 Build a **Twitch spawn point** (Architect → Misc) to choose where rewards arrive; colonists and supply crates come down in drop pods next to it (a reward of more than 50 colonists appears directly instead). Without one, they land at the colony's drop spot.
 
-Every reward popup, delivery, dismissal and connection warning is also written with a timestamp to `TwitchColonists.log` in RimWorld's save data folder (the one holding `Config` and `Saves`), for checking later what happened. It rolls over to `TwitchColonists.log.old` at 1 MB. **View event log** in the mod settings shows the newest 500 entries; each received sub event has a **Re-trigger** button (with a confirmation) that handles it again as if it had just arrived, for when a reward was missed or dismissed by mistake.
+Every reward popup, delivery, dismissal and connection warning is also written with a timestamp to `TwitchColonists.log` in RimWorld's save data folder (the one holding `Config` and `Saves`), for checking later what happened. It rolls over to `TwitchColonists.log.old` at 1 MB. **View event log** in the mod settings shows the newest 500 entries; each received sub event has a **Re-trigger** button (with a confirmation) that handles it again as if it had just arrived, and each reward choice has a **Re-prompt** button that shows that choice popup again, for when a reward was missed or dismissed by mistake.
 
 To test without Twitch, use dev mode's debug action **Pawns → Simulate Twitch subs...**.
 

@@ -43,6 +43,7 @@
   <TwitchColonists_Twitch_WorthBits>{0} bits, worth {1} points</TwitchColonists_Twitch_WorthBits>
   <TwitchColonists_Twitch_WorthBitsOnePoint>{0} bits, worth 1 point</TwitchColonists_Twitch_WorthBitsOnePoint>
   <TwitchColonists_Twitch_WorthOne>1 sub, worth {1} points</TwitchColonists_Twitch_WorthOne>
+  <TwitchColonists_Twitch_ChoicesWaiting>{0} more reward(s) waiting after this one.</TwitchColonists_Twitch_ChoicesWaiting>
   <TwitchColonists_Twitch_ChoiceHint>Choose a reward.</TwitchColonists_Twitch_ChoiceHint>
   <TwitchColonists_Twitch_Dismiss>Dismiss without reward (hold 3 seconds)</TwitchColonists_Twitch_Dismiss>
   <TwitchColonists_Twitch_Dismissing>Keep holding to dismiss... {0}s</TwitchColonists_Twitch_Dismissing>
@@ -61,6 +62,10 @@
   <TwitchColonists_Twitch_LogRetriggered>(re-triggered)</TwitchColonists_Twitch_LogRetriggered>
   <TwitchColonists_Twitch_LogRetrigger>Re-trigger</TwitchColonists_Twitch_LogRetrigger>
   <TwitchColonists_Twitch_LogRetriggerConfirm>Re-trigger the reward from {0} ({1})? It is handled again as if it had just arrived.</TwitchColonists_Twitch_LogRetriggerConfirm>
+  <TwitchColonists_Twitch_LogReprompt>Re-prompt</TwitchColonists_Twitch_LogReprompt>
+  <TwitchColonists_Twitch_LogReprompted>(re-prompted)</TwitchColonists_Twitch_LogReprompted>
+  <TwitchColonists_Twitch_LogRepromptConfirm>Show the reward choice for {0} ({1}) again? Whatever you pick is delivered, even if this reward was already given.</TwitchColonists_Twitch_LogRepromptConfirm>
+  <TwitchColonists_Twitch_RepromptNoOptions>No reward tier fits {0} ({1}) with the current settings, so there's nothing to choose.</TwitchColonists_Twitch_RepromptNoOptions>
   <TwitchColonists_Twitch_LogRetriggerNeedsGame>Load a colony to re-trigger events.</TwitchColonists_Twitch_LogRetriggerNeedsGame>
   <TwitchColonists_Twitch_NoMap>Could not deliver the Twitch reward from {0}: no colony map.</TwitchColonists_Twitch_NoMap>
   <TwitchColonists_Twitch_Readout>● Twitch: #{0}</TwitchColonists_Twitch_Readout>

@@ -26,6 +26,7 @@ namespace TwitchColonists
             public string time;
             public string text;
             public SubEvent? ev;
+            public bool choice; // a reward-choice line: offers Re-prompt instead of Re-trigger
         }
 
         public static string FilePath => Path.Combine(GenFilePaths.SaveDataFolderPath, "TwitchColonists.log");
@@ -47,7 +48,8 @@ namespace TwitchColonists
             return text.Replace(folder, shortFolder).Replace(folder.Replace('\\', '/'), shortFolder);
         }
 
-        public static void Write(string text, SubEvent? ev = null)
+        /// <param name="choice">Marks a reward-choice line, so the log window offers to re-prompt it.</param>
+        public static void Write(string text, SubEvent? ev = null, bool choice = false)
         {
             try
             {
@@ -61,7 +63,7 @@ namespace TwitchColonists
                 }
                 string line = DateTime.Now.ToString(TimeFormat, CultureInfo.InvariantCulture) + "\t" + OneLine(text);
                 if (ev is SubEvent e)
-                    line += "\t" + Encode(e);
+                    line += "\t" + Encode(e, choice);
                 File.AppendAllText(path, line + "\n");
             }
             catch (Exception e)
@@ -91,7 +93,7 @@ namespace TwitchColonists
                     string[] parts = lines[i].Split('\t');
                     entries.Add(parts.Length < 2
                         ? new Entry { time = "", text = lines[i] }
-                        : new Entry { time = parts[0], text = parts[1], ev = parts.Length > 2 ? Decode(parts[2]) : null });
+                        : new Entry { time = parts[0], text = parts[1], ev = parts.Length > 2 ? Decode(parts[2]) : null, choice = parts.Length > 2 && IsChoice(parts[2]) });
                 }
             }
             catch (Exception e)
@@ -104,9 +106,11 @@ namespace TwitchColonists
         private static string OneLine(string text) => text.Replace("\t", " ").Replace("\r", "").Replace("\n", " ");
 
         // Name last, so it may contain anything but tabs and newlines.
-        private static string Encode(SubEvent ev) =>
+        private static string Encode(SubEvent ev, bool choice) =>
             "count=" + ev.count + ";bits=" + ev.bits + ";points=" + ev.points + ";anonymous=" + (ev.anonymous ? 1 : 0) +
-            ";color=" + OneLine(ev.color ?? "") + ";name=" + OneLine(ev.name ?? "");
+            ";color=" + OneLine(ev.color ?? "") + (choice ? ";kind=choice" : "") + ";name=" + OneLine(ev.name ?? "");
+
+        private static bool IsChoice(string data) => data.Contains(";kind=choice;");
 
         /// <summary>Reads "key=value;...;name=..." in any order; name is last and takes the rest. "bits" is optional (older lines).</summary>
         private static SubEvent? Decode(string data)
@@ -214,13 +218,20 @@ namespace TwitchColonists
 
                 if (entry.ev is SubEvent ev)
                 {
+                    // Received lines re-run the whole event; choice lines just show the choice popup again.
+                    bool choice = entry.choice;
                     Rect button = new Rect(row.xMax - ButtonWidth, row.y + 2f, ButtonWidth, 26f);
-                    if (Widgets.ButtonText(button, "TwitchColonists_Twitch_LogRetrigger".Translate(), active: canTrigger) && canTrigger)
+                    string buttonLabel = (choice ? "TwitchColonists_Twitch_LogReprompt" : "TwitchColonists_Twitch_LogRetrigger").Translate();
+                    if (Widgets.ButtonText(button, buttonLabel, active: canTrigger) && canTrigger)
                         Find.WindowStack.Add(Dialog_MessageBox.CreateConfirmation(
-                            "TwitchColonists_Twitch_LogRetriggerConfirm".Translate(ev.name, TwitchRewards.Worth(ev)),
+                            (choice ? "TwitchColonists_Twitch_LogRepromptConfirm" : "TwitchColonists_Twitch_LogRetriggerConfirm")
+                                .Translate(ev.name, TwitchRewards.Worth(ev)),
                             () =>
                             {
-                                TwitchRewards.Handle(ev, retriggered: true);
+                                if (choice)
+                                    TwitchRewards.Reprompt(ev);
+                                else
+                                    TwitchRewards.Handle(ev, retriggered: true);
                                 Reload();
                             }));
                     if (!canTrigger)

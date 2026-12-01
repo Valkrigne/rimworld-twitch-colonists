@@ -210,7 +210,10 @@ namespace TwitchColonists
     /// <summary>Hands queued Twitch events to the game on the main thread. Created by the game via reflection.</summary>
     public class TwitchRewardsComponent : GameComponent
     {
-        public TwitchRewardsComponent(Game game) { }
+        public TwitchRewardsComponent(Game game)
+        {
+            TwitchRewards.ClearPendingChoices();
+        }
 
         public override void GameComponentUpdate()
         {
@@ -219,6 +222,7 @@ namespace TwitchColonists
                 return;
             TwitchRewards.ProcessNotices();
             TwitchRewards.CheckConnection();
+            TwitchRewards.ShowNextChoice(); // once the open choice is answered, the next one appears
         }
     }
 
@@ -286,6 +290,27 @@ namespace TwitchColonists
             ready.Clear();
         }
 
+        /// <summary>
+        /// Rewards waiting for the player's choice. Only one choice popup is shown at a time (RimWorld
+        /// replaces an open window of the same type), so later ones wait here until it's answered.
+        /// </summary>
+        private static readonly Queue<KeyValuePair<SubEvent, List<Dictionary<RewardKind, int>>>> pendingChoices =
+            new Queue<KeyValuePair<SubEvent, List<Dictionary<RewardKind, int>>>>();
+
+        public static int PendingChoiceCount => pendingChoices.Count;
+
+        /// <summary>Opens the next waiting choice, unless one is already on screen.</summary>
+        public static void ShowNextChoice()
+        {
+            if (pendingChoices.Count == 0 || Find.WindowStack.IsOpen<Dialog_ChooseReward>())
+                return;
+            var next = pendingChoices.Dequeue();
+            Find.WindowStack.Add(new Dialog_ChooseReward(next.Key, next.Value));
+        }
+
+        /// <summary>A new or loaded game starts with no waiting choices (they belonged to the previous game).</summary>
+        public static void ClearPendingChoices() => pendingChoices.Clear();
+
         public static void Handle(SubEvent ev, bool retriggered = false)
         {
             // The one line per event that carries its data, so the log window can re-trigger it.
@@ -299,11 +324,35 @@ namespace TwitchColonists
             if (options.Count == 1)
                 Deliver(ev, options[0]);
             else if (options.Count > 1)
-            {
-                TwitchEventLog.Write("TwitchColonists_Twitch_ChoiceTitle".Translate(ev.name, Worth(ev)) + " Options: " + string.Join(" | ", options.Select(Label)));
-                Find.WindowStack.Add(new Dialog_ChooseReward(ev, options));
-            }
+                QueueChoice(ev, options, reprompted: false);
             // No tier is small enough for this many points: nothing to give.
+        }
+
+        /// <summary>
+        /// Shows the reward choice for an event again (from the event log), with the options the current
+        /// tiers give. Unlike Handle it doesn't log a new "received" line; it always asks, even if only one
+        /// option fits now.
+        /// </summary>
+        public static void Reprompt(SubEvent ev)
+        {
+            List<Dictionary<RewardKind, int>> options = Options(ev.points, TwitchRewardsMod.Settings.tiers);
+            if (options.Count == 0)
+            {
+                Notify("TwitchColonists_Twitch_RepromptNoOptions".Translate(ev.name, Worth(ev)), MessageTypeDefOf.RejectInput, historical: false);
+                return;
+            }
+            QueueChoice(ev, options, reprompted: true);
+        }
+
+        /// <summary>Logs the choice (re-promptable from the log) and queues its popup.</summary>
+        private static void QueueChoice(SubEvent ev, List<Dictionary<RewardKind, int>> options, bool reprompted)
+        {
+            string text = "TwitchColonists_Twitch_ChoiceTitle".Translate(ev.name, Worth(ev)) + " Options: " + string.Join(" | ", options.Select(Label));
+            if (reprompted)
+                text += " " + "TwitchColonists_Twitch_LogReprompted".Translate();
+            TwitchEventLog.Write(text, ev, choice: true);
+            pendingChoices.Enqueue(new KeyValuePair<SubEvent, List<Dictionary<RewardKind, int>>>(ev, options));
+            ShowNextChoice();
         }
 
         /// <summary>
@@ -560,7 +609,8 @@ namespace TwitchColonists
             closeOnAccept = false;
         }
 
-        public override Vector2 InitialSize => new Vector2(420f, 155f + options.Count * 40f);
+        public override Vector2 InitialSize => new Vector2(420f, 180f + options.Count * 40f);
+
 
         public override void DoWindowContents(Rect inRect)
         {
@@ -570,6 +620,14 @@ namespace TwitchColonists
             y += 38f;
             Text.Font = GameFont.Small;
             Widgets.Label(new Rect(inRect.x, y, inRect.width, 24f), "TwitchColonists_Twitch_ChoiceHint".Translate());
+            y += 24f;
+            int waiting = TwitchRewards.PendingChoiceCount;
+            if (waiting > 0)
+            {
+                GUI.color = Color.gray;
+                Widgets.Label(new Rect(inRect.x, y, inRect.width, 24f), "TwitchColonists_Twitch_ChoicesWaiting".Translate(waiting));
+                GUI.color = Color.white;
+            }
             y += 30f;
 
             foreach (Dictionary<RewardKind, int> option in options)
