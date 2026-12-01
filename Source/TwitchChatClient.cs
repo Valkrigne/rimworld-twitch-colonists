@@ -23,7 +23,7 @@ namespace TwitchColonists
         Sub,      // the viewer subscribed themselves (sub, resub, Prime, continuing a gifted sub)
         Gift,     // one gifted sub ("subgift")
         BulkGift, // announcement of N gifted subs ("submysterygift")
-        Cheer,    // a chat message with bits (PRIVMSG with a "bits" tag) worth at least one point
+        Cheer,    // a chat message with bits (PRIVMSG with a "bits" tag); banked per cheerer by GiftGrouper
     }
     /// <summary>A parsed Twitch sub notice, before gift grouping.</summary>
     public struct SubNotice
@@ -204,7 +204,7 @@ namespace TwitchColonists
         /// <summary>The login Twitch uses for anonymous cheers.</summary>
         private const string AnonymousCheererLogin = "ananonymouscheerer";
 
-        /// <summary>Bits per reward point. Smaller cheers are ignored, and so is any remainder (1200 bits = 2 points).</summary>
+        /// <summary>Bits per reward point. Cheers add up per cheerer (see <see cref="GiftGrouper"/>); the remainder carries over.</summary>
         public const int BitsPerPoint = 500;
         /// <summary>Reward value of one sub by plan: Tier 2 counts as 2, Tier 3 as 5; Tier 1, Prime and unknown as 1.</summary>
         public static int PointsPerSub(string subPlan)
@@ -233,7 +233,7 @@ namespace TwitchColonists
             bool cheer = parts[1] == "PRIVMSG";
             int bits = 0;
             // Most chat lines are ordinary messages: drop them before doing anything else.
-            if (cheer && (!int.TryParse(Tag(tags, "bits"), out bits) || bits < BitsPerPoint))
+            if (cheer && (!int.TryParse(Tag(tags, "bits"), out bits) || bits <= 0))
                 return false;
             string login = Tag(tags, "login");
             if (login.Length == 0)
@@ -348,6 +348,15 @@ namespace TwitchColonists
             public DateTime lastUtc;
         }
         private readonly Dictionary<string, Burst> bursts = new Dictionary<string, Burst>();
+
+        /// <summary>
+        /// Bits each cheerer (by login) has cheered toward their next point. In memory only, so it's
+        /// cleared when the game closes. Anonymous cheers share one bank.
+        /// </summary>
+        private readonly Dictionary<string, int> bankedBits = new Dictionary<string, int>();
+
+        public int BankedBits(string login) =>
+            bankedBits.TryGetValue((login ?? "").ToLowerInvariant(), out int bits) ? bits : 0;
         public void Add(SubNotice notice, List<SubEvent> output)
         {
             if (notice.kind == SubNoticeKind.Sub)
@@ -357,12 +366,18 @@ namespace TwitchColonists
             }
             if (notice.kind == SubNoticeKind.Cheer)
             {
-                // One message, one cheer: no follow-ups to wait for.
-                output.Add(new SubEvent
-                {
-                    name = notice.name, bits = notice.bits, points = notice.bits / SubNoticeParser.BitsPerPoint,
-                    anonymous = notice.anonymous, color = notice.color,
-                });
+                // Bank the bits per cheerer; every full BitsPerPoint becomes a point, the rest stays banked.
+                string key = notice.login.ToLowerInvariant();
+                bankedBits.TryGetValue(key, out int total);
+                total += notice.bits;
+                int points = total / SubNoticeParser.BitsPerPoint;
+                bankedBits[key] = total - points * SubNoticeParser.BitsPerPoint;
+                if (points > 0)
+                    output.Add(new SubEvent
+                    {
+                        name = notice.name, bits = points * SubNoticeParser.BitsPerPoint, points = points,
+                        anonymous = notice.anonymous, color = notice.color,
+                    });
                 return;
             }
             // A backlog (e.g. notices queued while in the main menu) can hold a burst that had already

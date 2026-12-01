@@ -241,7 +241,13 @@ namespace TwitchColonists
         public static void ProcessNotices()
         {
             while (TwitchChatClient.Notices.TryDequeue(out SubNotice notice))
+            {
                 grouper.Add(notice, ready);
+                // Every cheer is logged with what's banked afterwards, including ones too small to reward yet.
+                if (notice.kind == SubNoticeKind.Cheer)
+                    TwitchEventLog.Write("TwitchColonists_Twitch_LogCheer".Translate(notice.name, notice.bits,
+                        grouper.BankedBits(notice.login), SubNoticeParser.BitsPerPoint));
+            }
             grouper.Flush(System.DateTime.UtcNow, ready);
             foreach (SubEvent ev in ready)
                 Handle(ev);
@@ -446,7 +452,7 @@ namespace TwitchColonists
                 new FloatMenuOption("1 Tier 3 sub", () => Simulate(SubNoticeKind.Sub, 1, plan: "3000")),
                 new FloatMenuOption("1 gift sub", () => Simulate(SubNoticeKind.Gift, 1)),
                 new FloatMenuOption("3 Tier 2 gift subs", () => SimulateBulk(3, announcementFirst: true, plan: "2000")),
-                new FloatMenuOption("Cheer 499 bits (ignored)", () => SimulateCheer(499)),
+                new FloatMenuOption("Cheer 300 bits (banked; twice makes a point)", () => SimulateCheer(300)),
                 new FloatMenuOption("Cheer 500 bits", () => SimulateCheer(500)),
                 new FloatMenuOption("Cheer 2600 bits", () => SimulateCheer(2600)),
                 new FloatMenuOption("Anonymous cheer 1000 bits", () => SimulateCheer(1000, anonymous: true)),
@@ -476,8 +482,7 @@ namespace TwitchColonists
             if (SubNoticeParser.TryParse(line, System.DateTime.UtcNow, out SubNotice notice))
                 TwitchChatClient.Notices.Enqueue(notice);
             else
-                Messages.Message("Simulated cheer of " + bits + " bits ignored (under " + SubNoticeParser.BitsPerPoint + ").",
-                    MessageTypeDefOf.NeutralEvent, historical: false);
+                Messages.Message("Simulated cheer of " + bits + " bits was not recognized.", MessageTypeDefOf.NeutralEvent, historical: false);
         }
 
         private static void SimulateBulk(int subs, bool announcementFirst, string plan = "1000")
