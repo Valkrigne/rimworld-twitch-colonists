@@ -30,6 +30,23 @@ namespace TwitchColonists
 
         public static string FilePath => Path.Combine(GenFilePaths.SaveDataFolderPath, "TwitchColonists.log");
 
+        /// <summary>
+        /// <see cref="FilePath"/> for display: everything above the save data folder is replaced with "...",
+        /// so the PC's user name (part of the full path) never shows, e.g. on stream.
+        /// </summary>
+        public static string DisplayPath => HidePaths(FilePath);
+
+        /// <summary>Replaces the save data folder's full path in any text (paths, exception messages) with ".../{folder name}".</summary>
+        public static string HidePaths(string text)
+        {
+            string folder = GenFilePaths.SaveDataFolderPath.TrimEnd('/', '\\');
+            if (text.NullOrEmpty() || folder.Length == 0)
+                return text;
+            string shortFolder = "..." + Path.DirectorySeparatorChar + Path.GetFileName(folder);
+            // Windows paths may appear with either slash.
+            return text.Replace(folder, shortFolder).Replace(folder.Replace('\\', '/'), shortFolder);
+        }
+
         public static void Write(string text, SubEvent? ev = null)
         {
             try
@@ -53,7 +70,7 @@ namespace TwitchColonists
                 if (!writeFailed)
                 {
                     writeFailed = true;
-                    Log.Warning("[Twitch Colonists] Could not write " + FilePath + ": " + e.Message);
+                    Log.Warning("[Twitch Colonists] Could not write " + DisplayPath + ": " + HidePaths(e.Message));
                 }
             }
         }
@@ -79,7 +96,7 @@ namespace TwitchColonists
             }
             catch (Exception e)
             {
-                entries.Add(new Entry { time = "", text = "Could not read " + FilePath + ": " + e.Message });
+                entries.Add(new Entry { time = "", text = "Could not read " + DisplayPath + ": " + HidePaths(e.Message) });
             }
             return entries;
         }
@@ -145,7 +162,7 @@ namespace TwitchColonists
             y += 38f;
 
             GUI.color = Color.gray;
-            Widgets.Label(new Rect(inRect.x, y, inRect.width, 24f), TwitchEventLog.FilePath);
+            Widgets.Label(new Rect(inRect.x, y, inRect.width, 24f), TwitchEventLog.DisplayPath);
             GUI.color = Color.white;
             y += 28f;
 
