@@ -35,15 +35,26 @@ namespace MassColonistsWithRename
             });
         }
 
+        /// <summary>How long a handed-out nickname is remembered: covers colonists still inside drop pods.</summary>
+        private const float RecentNameSeconds = 120f;
+
+        /// <summary>Highest number handed out per nickname base (lowercase), and when (realtime).</summary>
+        private static readonly Dictionary<string, KeyValuePair<int, float>> recentNumbers = new Dictionary<string, KeyValuePair<int, float>>();
+
         /// <summary>
         /// Highest N among player pawns nicknamed "{nick}N", so a later batch continues
         /// the sequence instead of producing duplicates. A plain "{nick}" counts as 1, so it's
         /// followed by {nick}2. Case-insensitive. 0 means the nickname isn't used yet.
+        /// Also counts names handed out in the last <see cref="RecentNameSeconds"/>, since colonists
+        /// still falling in drop pods may not be found among the player's pawns yet.
         /// </summary>
         public static int HighestExistingNumber(string nick)
         {
             var pattern = new Regex("^" + Regex.Escape(nick) + "(\\d*)$", RegexOptions.IgnoreCase);
             int highest = 0;
+            if (recentNumbers.TryGetValue(nick.ToLowerInvariant(), out KeyValuePair<int, float> recent)
+                && Time.realtimeSinceStartup - recent.Value < RecentNameSeconds)
+                highest = recent.Key;
             foreach (Pawn p in PawnsFinder.AllMapsCaravansAndTravellingTransporters_Alive_OfPlayerFaction)
             {
                 if (!(p.Name is NameTriple n) || !n.NickSet)
@@ -124,8 +135,10 @@ namespace MassColonistsWithRename
 
             if (options.HasNick && pawn.Name is NameTriple name)
             {
-                string nick = options.numbered ? options.nick + next++ : options.nick;
+                int number = options.numbered ? next++ : 1; // a plain name counts as 1
+                string nick = options.numbered ? options.nick + number : options.nick;
                 pawn.Name = new NameTriple(name.First, nick, name.Last);
+                RememberNumber(options.nick, number);
             }
 
             // Before the color, so the new gear gets dyed too.
@@ -135,6 +148,15 @@ namespace MassColonistsWithRename
             if (options.favoriteColor != null)
                 ApplyFavoriteColor(pawn, options.favoriteColor);
             return pawn;
+        }
+
+        private static void RememberNumber(string nick, int number)
+        {
+            string key = nick.ToLowerInvariant();
+            float now = Time.realtimeSinceStartup;
+            if (recentNumbers.TryGetValue(key, out KeyValuePair<int, float> recent) && now - recent.Value < RecentNameSeconds)
+                number = Mathf.Max(number, recent.Key);
+            recentNumbers[key] = new KeyValuePair<int, float>(number, now);
         }
 
         /// <summary>

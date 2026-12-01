@@ -120,9 +120,10 @@ namespace MassColonistsWithRename
                             string line;
                             while (!session.stopped && (line = reader.ReadLine()) != null)
                             {
-                                if (line.StartsWith("PING"))
-                                    writer.WriteLine("PONG" + line.Substring(4));
-                                else if (line.Contains(" JOIN #" + session.channel))
+                                string command = Command(line, out string args);
+                                if (command == "PING")
+                                    writer.WriteLine("PONG " + args);
+                                else if (command == "JOIN" && args == "#" + session.channel)
                                 {
                                     Status = "Connected to #" + session.channel;
                                     Connected = true;
@@ -130,7 +131,7 @@ namespace MassColonistsWithRename
                                     joined = true;
                                     Connects++;
                                 }
-                                else if (line.Contains(" RECONNECT"))
+                                else if (command == "RECONNECT")
                                 {
                                     reconnectRequested = true; // Twitch maintenance: reconnect quietly
                                     break;
@@ -156,6 +157,33 @@ namespace MassColonistsWithRename
                     Thread.Sleep(250);
                 delayMs = Math.Min(delayMs * 2, 60000);
             }
+        }
+
+        /// <summary>
+        /// The IRC command of a line ("PING", "JOIN", "USERNOTICE", ...), skipping the optional "@tags"
+        /// and ":prefix" parts; <paramref name="args"/> is the rest of the line after it.
+        /// </summary>
+        internal static string Command(string line, out string args)
+        {
+            int i = 0;
+            if (line.StartsWith("@"))
+                i = SkipToken(line, i);
+            if (i < line.Length && line[i] == ':')
+                i = SkipToken(line, i);
+            int end = line.IndexOf(' ', i);
+            if (end < 0)
+            {
+                args = "";
+                return line.Substring(i);
+            }
+            args = line.Substring(end + 1);
+            return line.Substring(i, end - i);
+        }
+
+        private static int SkipToken(string line, int i)
+        {
+            int space = line.IndexOf(' ', i);
+            return space < 0 ? line.Length : space + 1;
         }
     }
     /// <summary>Turns Twitch USERNOTICE lines into <see cref="SubNotice"/>s. Stateless; grouping is <see cref="GiftGrouper"/>'s job.</summary>

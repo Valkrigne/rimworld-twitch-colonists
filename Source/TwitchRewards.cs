@@ -78,11 +78,20 @@ namespace MassColonistsWithRename
         public override void WriteSettings()
         {
             base.WriteSettings();
-            ApplyConnection();
+            // Called whenever the settings window closes: only restart if the connection settings
+            // changed, so closing it doesn't drop the chat for a few seconds (and miss subs).
+            if (Settings.enabled != appliedEnabled || TwitchChatClient.NormalizeChannel(Settings.channel) != appliedChannel)
+                ApplyConnection();
         }
+
+        // What the running connection was started with.
+        private static bool appliedEnabled;
+        private static string appliedChannel;
 
         private static void ApplyConnection()
         {
+            appliedEnabled = Settings.enabled;
+            appliedChannel = TwitchChatClient.NormalizeChannel(Settings.channel);
             if (Settings.enabled)
                 TwitchChatClient.Start(Settings.channel);
             else
