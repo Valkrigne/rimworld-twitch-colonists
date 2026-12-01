@@ -40,8 +40,8 @@ namespace TwitchColonists
         {
             string channel = TwitchChatClient.Channel;
             string text = channel.NullOrEmpty()
-                ? "MassColonists_Twitch_ReadoutNoChannel".Translate()
-                : "MassColonists_Twitch_Readout".Translate(channel);
+                ? "TwitchColonists_Twitch_ReadoutNoChannel".Translate()
+                : "TwitchColonists_Twitch_Readout".Translate(channel);
 
             Text.Font = GameFont.Small;
             Text.Anchor = TextAnchor.MiddleRight; // matches the right-aligned date text

@@ -25,19 +25,12 @@
     <li>maz.masscolonists</li>
     <li>maz.masscolonistswithrename</li>
   </incompatibleWith>
-  <description>Reward your Twitch subs with colonists and supplies, and spawn any number of colonists at once.
+  <description>Reward your Twitch subs with colonists and supplies.
 
 TWITCH REWARDS
 In the mod settings, enter your Twitch channel. No Twitch login needed. Each sub (new, resub, Prime or gifted) brings in a colonist nicknamed after the subscriber. If they have a name colour in chat, it becomes the colonist's favourite colour and their starting clothes are dyed in it. Their gear fits the colony: research sets how advanced it can be, and it's matched to what your colonists already wear and carry.
 
 Gift several subs at once and you choose the reward, for example a supply crate (a random trader's stock, delivered by drop pod) or one colonist per sub. Reward tiers are configurable. Build a Twitch spawn point (Architect, Misc) to choose where rewards arrive.
-
-MASS SPAWN
-Enable dev mode, open the debug actions menu, and under "Pawns" choose "Mass spawn colonists...". Enter how many you want and an optional nickname, then click on the map where they should appear. Tick "Add a number" to number them (Grunt1, Grunt2, ...); numbering continues from your colony's highest existing number. You can also set how they respond when attacked and allow self-tending for the whole batch.
-
-Large batches (a few hundred colonists) can freeze the game for a few seconds while they're generated. This is normal.
-
-Based on Mass Colonists with Rename by Maz. Replaces it and Mass Colonists; don't load them together.
 
 Requires Harmony. Safe to add to existing saves. Removing it from a save logs a one-time warning and deletes any placed Twitch spawn points.</description>
 </ModMetaData>

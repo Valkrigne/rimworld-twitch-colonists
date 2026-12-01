@@ -24,7 +24,7 @@ namespace TwitchColonists
         /// <summary>After the options are chosen, switch to a click-on-map tool like vanilla's spawn actions.</summary>
         public static void BeginPlacement(SpawnOptions options)
         {
-            DebugTools.curTool = new DebugTool("MassColonists_ToolLabel".Translate(options.count), () =>
+            DebugTools.curTool = new DebugTool("TwitchColonists_ToolLabel".Translate(options.count), () =>
             {
                 Map map = Find.CurrentMap;
                 IntVec3 cell = UI.MouseCell();
@@ -116,11 +116,11 @@ namespace TwitchColonists
             }
 
             if (spawned.Count > 0)
-                Messages.Message("MassColonists_Spawned".Translate(spawned.Count),
+                Messages.Message("TwitchColonists_Spawned".Translate(spawned.Count),
                     options.UseDropPods ? new LookTargets(center, map) : new LookTargets(spawned),
                     MessageTypeDefOf.PositiveEvent, historical: false);
             if (failed > 0)
-                Messages.Message("MassColonists_NoRoom".Translate(failed), MessageTypeDefOf.RejectInput, historical: false);
+                Messages.Message("TwitchColonists_NoRoom".Translate(failed), MessageTypeDefOf.RejectInput, historical: false);
         }
 
         /// <summary>A new, unspawned colonist with the options' nickname, gear and color applied.</summary>
@@ -218,7 +218,7 @@ namespace TwitchColonists
     {
         private const int Max = 500;
         internal const int MaxNickLength = 16; // same limit as vanilla Dialog_NamePawn
-        private const string CountField = "MassColonists_CountField";
+        private const string CountField = "TwitchColonists_CountField";
         private const float LabelWidth = 110f;
         private const float RowHeight = 30f;
 
@@ -246,7 +246,7 @@ namespace TwitchColonists
         public override Vector2 InitialSize => new Vector2(440f, 430f);
 
         private static string HostilityLabel(HostilityResponseMode? mode) =>
-            mode is HostilityResponseMode m ? m.GetLabel() : "MassColonists_HostilityDefault".Translate().ToString();
+            mode is HostilityResponseMode m ? m.GetLabel() : "TwitchColonists_HostilityDefault".Translate().ToString();
 
         /// <summary>
         /// Room left for the base nickname once the number is appended, so the full nick stays within
@@ -264,20 +264,20 @@ namespace TwitchColonists
             float y = inRect.y;
 
             Text.Font = GameFont.Medium;
-            Widgets.Label(new Rect(inRect.x, y, inRect.width, 35f), "MassColonists_DialogTitle".Translate());
+            Widgets.Label(new Rect(inRect.x, y, inRect.width, 35f), "TwitchColonists_DialogTitle".Translate());
             y += 38f;
 
             Text.Font = GameFont.Small;
             GUI.color = Color.gray;
             // Height measured so the hint wraps instead of being cut off (also covers longer translations).
-            string hint = "MassColonists_DialogHint".Translate();
+            string hint = "TwitchColonists_DialogHint".Translate();
             float hintHeight = Text.CalcHeight(hint, inRect.width);
             Widgets.Label(new Rect(inRect.x, y, inRect.width, hintHeight), hint);
             GUI.color = Color.white;
             y += hintHeight + 6f;
 
             // Count
-            RowLabel(inRect, y, "MassColonists_Count".Translate());
+            RowLabel(inRect, y, "TwitchColonists_Count".Translate());
             GUI.SetNextControlName(CountField);
             Widgets.TextFieldNumeric(FieldRect(inRect, y), ref count, ref countBuffer, 1, Max);
             if (!focused)
@@ -288,7 +288,7 @@ namespace TwitchColonists
             y += RowHeight + 6f;
 
             // Nickname
-            RowLabel(inRect, y, "MassColonists_Nickname".Translate());
+            RowLabel(inRect, y, "TwitchColonists_Nickname".Translate());
             CharacterCardUtility.DoNameInputRect(FieldRect(inRect, y), ref nick, MaxBaseLength);
             if (nick.Length > MaxBaseLength)
                 nick = nick.Substring(0, MaxBaseLength);
@@ -297,7 +297,7 @@ namespace TwitchColonists
             // Numbering
             string trimmed = nick.Trim();
             bool hasNick = trimmed.Length > 0;
-            Widgets.CheckboxLabeled(new Rect(inRect.x, y, inRect.width, 24f), "MassColonists_Numbered".Translate(),
+            Widgets.CheckboxLabeled(new Rect(inRect.x, y, inRect.width, 24f), "TwitchColonists_Numbered".Translate(),
                 ref numbered, disabled: !hasNick, placeCheckboxNearText: true);
             y += 28f;
 
@@ -308,7 +308,7 @@ namespace TwitchColonists
             y += 34f;
 
             // Fight / flee
-            RowLabel(inRect, y, "MassColonists_Hostility".Translate());
+            RowLabel(inRect, y, "TwitchColonists_Hostility".Translate());
             if (Widgets.ButtonText(FieldRect(inRect, y), HostilityLabel(hostilityResponse)))
             {
                 var menu = new List<FloatMenuOption>
@@ -322,7 +322,7 @@ namespace TwitchColonists
             y += RowHeight + 6f;
 
             // Self-tend
-            Widgets.CheckboxLabeled(new Rect(inRect.x, y, inRect.width, 24f), "MassColonists_SelfTend".Translate(),
+            Widgets.CheckboxLabeled(new Rect(inRect.x, y, inRect.width, 24f), "TwitchColonists_SelfTend".Translate(),
                 ref selfTend, placeCheckboxNearText: true);
             y += 28f;
 
@@ -330,7 +330,7 @@ namespace TwitchColonists
             bool tooMany = count > SpawnOptions.MaxDropPods;
             bool podsShown = dropPods && !tooMany;
             Widgets.CheckboxLabeled(new Rect(inRect.x, y, inRect.width, 24f),
-                "MassColonists_DropPods".Translate(SpawnOptions.MaxDropPods), ref podsShown, disabled: tooMany, placeCheckboxNearText: true);
+                "TwitchColonists_DropPods".Translate(SpawnOptions.MaxDropPods), ref podsShown, disabled: tooMany, placeCheckboxNearText: true);
             if (!tooMany)
                 dropPods = podsShown;
 
@@ -338,7 +338,7 @@ namespace TwitchColonists
             Rect buttons = new Rect(inRect.x, inRect.yMax - 35f, inRect.width, 35f);
             if (Widgets.ButtonText(new Rect(buttons.x, buttons.y, buttonWidth, buttons.height), "CancelButton".Translate()))
                 Close();
-            if (Widgets.ButtonText(new Rect(buttons.xMax - buttonWidth, buttons.y, buttonWidth, buttons.height), "MassColonists_Confirm".Translate())
+            if (Widgets.ButtonText(new Rect(buttons.xMax - buttonWidth, buttons.y, buttonWidth, buttons.height), "TwitchColonists_Confirm".Translate())
                 || enterPressed)
             {
                 last = new SpawnOptions
@@ -358,9 +358,9 @@ namespace TwitchColonists
         private string Preview(string trimmed)
         {
             if (trimmed.Length == 0)
-                return "MassColonists_PreviewRandom".Translate();
+                return "TwitchColonists_PreviewRandom".Translate();
             if (!numbered)
-                return "MassColonists_PreviewSame".Translate(trimmed);
+                return "TwitchColonists_PreviewSame".Translate(trimmed);
             // Cached per nickname: the dialog redraws every frame and this scans every colonist.
             if (trimmed != previewNick)
             {
@@ -369,8 +369,8 @@ namespace TwitchColonists
             }
             int first = previewHighest + 1;
             return count == 1
-                ? "MassColonists_PreviewSame".Translate(trimmed + first)
-                : "MassColonists_PreviewRange".Translate(trimmed + first, trimmed + (first + count - 1));
+                ? "TwitchColonists_PreviewSame".Translate(trimmed + first)
+                : "TwitchColonists_PreviewRange".Translate(trimmed + first, trimmed + (first + count - 1));
         }
 
         private static void RowLabel(Rect inRect, float y, string label)

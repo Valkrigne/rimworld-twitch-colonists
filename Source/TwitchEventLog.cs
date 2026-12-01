@@ -138,9 +138,9 @@ namespace TwitchColonists
         {
             float y = inRect.y;
             Text.Font = GameFont.Medium;
-            Widgets.Label(new Rect(inRect.x, y, inRect.width - 110f, 35f), "MassColonists_Twitch_LogTitle".Translate());
+            Widgets.Label(new Rect(inRect.x, y, inRect.width - 110f, 35f), "TwitchColonists_Twitch_LogTitle".Translate());
             Text.Font = GameFont.Small;
-            if (Widgets.ButtonText(new Rect(inRect.xMax - 100f, y, 100f, 30f), "MassColonists_Twitch_LogRefresh".Translate()))
+            if (Widgets.ButtonText(new Rect(inRect.xMax - 100f, y, 100f, 30f), "TwitchColonists_Twitch_LogRefresh".Translate()))
                 Reload();
             y += 38f;
 
@@ -153,7 +153,7 @@ namespace TwitchColonists
             Rect outRect = new Rect(inRect.x, y, inRect.width, inRect.yMax - y - CloseButSize.y - 10f);
             if (entries.Count == 0)
             {
-                Widgets.Label(outRect, "MassColonists_Twitch_LogEmpty".Translate());
+                Widgets.Label(outRect, "TwitchColonists_Twitch_LogEmpty".Translate());
                 return;
             }
 
@@ -186,16 +186,16 @@ namespace TwitchColonists
                 if (entry.ev is SubEvent ev)
                 {
                     Rect button = new Rect(row.xMax - ButtonWidth, row.y + 2f, ButtonWidth, 26f);
-                    if (Widgets.ButtonText(button, "MassColonists_Twitch_LogRetrigger".Translate(), active: canTrigger) && canTrigger)
+                    if (Widgets.ButtonText(button, "TwitchColonists_Twitch_LogRetrigger".Translate(), active: canTrigger) && canTrigger)
                         Find.WindowStack.Add(Dialog_MessageBox.CreateConfirmation(
-                            "MassColonists_Twitch_LogRetriggerConfirm".Translate(ev.name, TwitchRewards.Worth(ev)),
+                            "TwitchColonists_Twitch_LogRetriggerConfirm".Translate(ev.name, TwitchRewards.Worth(ev)),
                             () =>
                             {
                                 TwitchRewards.Handle(ev, retriggered: true);
                                 Reload();
                             }));
                     if (!canTrigger)
-                        TooltipHandler.TipRegion(button, "MassColonists_Twitch_LogRetriggerNeedsGame".Translate());
+                        TooltipHandler.TipRegion(button, "TwitchColonists_Twitch_LogRetriggerNeedsGame".Translate());
                 }
             }
             Widgets.EndScrollView();
