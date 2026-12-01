@@ -3,7 +3,7 @@ using RimWorld;
 using UnityEngine;
 using Verse;
 
-namespace MassColonistsWithRename
+namespace TwitchColonists
 {
     /// <summary>
     /// Twitch chat status as an extra line directly under the date/season readout (bottom right).

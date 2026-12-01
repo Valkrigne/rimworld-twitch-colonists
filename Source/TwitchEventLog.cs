@@ -7,7 +7,7 @@ using RimWorld;
 using UnityEngine;
 using Verse;
 
-namespace MassColonistsWithRename
+namespace TwitchColonists
 {
     /// <summary>
     /// Audit log of every Twitch popup, letter and message: TwitchColonists.log in RimWorld's save data

@@ -5,7 +5,7 @@ using RimWorld;
 using UnityEngine;
 using Verse;
 
-namespace MassColonistsWithRename
+namespace TwitchColonists
 {
     public enum RewardKind
     {

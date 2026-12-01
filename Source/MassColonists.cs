@@ -7,7 +7,7 @@ using UnityEngine;
 using Verse;
 using Verse.AI;
 
-namespace MassColonistsWithRename
+namespace TwitchColonists
 {
     /// <summary>
     /// Dev-mode action (Debug actions menu → Pawns). The game discovers [DebugAction]

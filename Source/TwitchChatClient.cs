@@ -6,7 +6,7 @@ using System.Net.Security;
 using System.Net.Sockets;
 using System.Text;
 using System.Threading;
-namespace MassColonistsWithRename
+namespace TwitchColonists
 {
     /// <summary>One reward-worthy event: who to credit, how many subs arrived together and what they're worth.</summary>
     public struct SubEvent

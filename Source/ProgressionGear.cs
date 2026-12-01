@@ -4,7 +4,7 @@ using System.Linq;
 using RimWorld;
 using Verse;
 
-namespace MassColonistsWithRename
+namespace TwitchColonists
 {
     /// <summary>
     /// Gear for Twitch colonists that fits the colony: research sets the ceiling (tribal, industrial or
