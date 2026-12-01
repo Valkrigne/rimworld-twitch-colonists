@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using System.Text.RegularExpressions;
 using LudeonTK;
 using RimWorld;
@@ -64,6 +65,13 @@ namespace MassColonistsWithRename
 
             for (int i = 0; i < options.count; i++)
             {
+                if (options.UseDropPods)
+                {
+                    // DropThingsNear (below) finds each pod's landing cell itself.
+                    spawned.Add(Generate(options, ref next));
+                    continue;
+                }
+
                 if (!CellFinder.TryFindRandomCellNear(center, map, radius,
                         c => c.Standable(map) && !c.Fogged(map) && map.reachability.CanReach(center, c, PathEndMode.OnCell, TraverseMode.PassDoors),
                         out IntVec3 cell))
@@ -77,32 +85,52 @@ namespace MassColonistsWithRename
                     continue;
                 }
 
-                Pawn pawn = PawnGenerator.GeneratePawn(new PawnGenerationRequest(
-                    PawnKindDefOf.Colonist,
-                    Faction.OfPlayer,
-                    PawnGenerationContext.NonPlayer,
-                    forceGenerateNewPawn: true,
-                    forcedXenotype: XenotypeDefOf.Baseliner));
-
-                if (options.HasNick && pawn.Name is NameTriple name)
-                {
-                    string nick = options.numbered ? options.nick + next++ : options.nick;
-                    pawn.Name = new NameTriple(name.First, nick, name.Last);
-                }
-
-                if (options.favoriteColor != null)
-                    ApplyFavoriteColor(pawn, options.favoriteColor);
-
+                Pawn pawn = Generate(options, ref next);
                 GenSpawn.Spawn(pawn, cell, map);
                 ApplyPlayerSettings(pawn, options);
                 spawned.Add(pawn);
             }
 
+            if (options.UseDropPods && spawned.Count > 0)
+            {
+                // One pod per colonist, landing near the center. Player settings are applied now; they
+                // only exist once the pawn has its player components, so the null check covers that.
+                foreach (Pawn pawn in spawned)
+                    ApplyPlayerSettings(pawn, options);
+                DropPodUtility.DropThingsNear(center, map, spawned.Cast<Thing>(), forbid: false);
+            }
+
             if (spawned.Count > 0)
-                Messages.Message("MassColonists_Spawned".Translate(spawned.Count), new LookTargets(spawned),
+                Messages.Message("MassColonists_Spawned".Translate(spawned.Count),
+                    options.UseDropPods ? new LookTargets(center, map) : new LookTargets(spawned),
                     MessageTypeDefOf.PositiveEvent, historical: false);
             if (failed > 0)
                 Messages.Message("MassColonists_NoRoom".Translate(failed), MessageTypeDefOf.RejectInput, historical: false);
+        }
+
+        /// <summary>A new, unspawned colonist with the options' nickname, gear and color applied.</summary>
+        private static Pawn Generate(SpawnOptions options, ref int next)
+        {
+            Pawn pawn = PawnGenerator.GeneratePawn(new PawnGenerationRequest(
+                PawnKindDefOf.Colonist,
+                Faction.OfPlayer,
+                PawnGenerationContext.NonPlayer,
+                forceGenerateNewPawn: true,
+                forcedXenotype: XenotypeDefOf.Baseliner));
+
+            if (options.HasNick && pawn.Name is NameTriple name)
+            {
+                string nick = options.numbered ? options.nick + next++ : options.nick;
+                pawn.Name = new NameTriple(name.First, nick, name.Last);
+            }
+
+            // Before the color, so the new gear gets dyed too.
+            if (options.gearKind != null)
+                ProgressionGear.Regear(pawn, options.gearKind, options.gearWeapons);
+
+            if (options.favoriteColor != null)
+                ApplyFavoriteColor(pawn, options.favoriteColor);
+            return pawn;
         }
 
         /// <summary>
@@ -150,6 +178,12 @@ namespace MassColonistsWithRename
         public bool selfTend;
         public HostilityResponseMode? hostilityResponse; // null = leave the game's default
         public ColorDef favoriteColor; // null = leave the generated favorite color and apparel colors
+        public PawnKindDef gearKind;   // null = keep the generated colonist gear; see ProgressionGear
+        public bool gearWeapons;       // with gearKind: also generate a weapon
+        public bool dropPods;          // arrive by drop pod near the center instead of appearing scattered
+        public const int MaxDropPods = 50; // larger batches always appear directly: that many pods is too slow and crowded
+
+        public bool UseDropPods => dropPods && count <= MaxDropPods;
 
         public bool HasNick => !nick.NullOrEmpty();
     }
@@ -168,6 +202,7 @@ namespace MassColonistsWithRename
         private string nick = last.nick;
         private bool numbered = last.numbered;
         private bool selfTend = last.selfTend;
+        private bool dropPods = last.dropPods;
         private HostilityResponseMode? hostilityResponse = last.hostilityResponse;
         private bool focused;
         private string previewNick;
@@ -182,7 +217,7 @@ namespace MassColonistsWithRename
             closeOnAccept = false; // handled in DoWindowContents so Enter confirms
         }
 
-        public override Vector2 InitialSize => new Vector2(440f, 400f);
+        public override Vector2 InitialSize => new Vector2(440f, 430f);
 
         private static string HostilityLabel(HostilityResponseMode? mode) =>
             mode is HostilityResponseMode m ? m.GetLabel() : "MassColonists_HostilityDefault".Translate().ToString();
@@ -263,6 +298,15 @@ namespace MassColonistsWithRename
             // Self-tend
             Widgets.CheckboxLabeled(new Rect(inRect.x, y, inRect.width, 24f), "MassColonists_SelfTend".Translate(),
                 ref selfTend, placeCheckboxNearText: true);
+            y += 28f;
+
+            // Drop pods: off for big batches (shown unticked so the dialog matches what will happen)
+            bool tooMany = count > SpawnOptions.MaxDropPods;
+            bool podsShown = dropPods && !tooMany;
+            Widgets.CheckboxLabeled(new Rect(inRect.x, y, inRect.width, 24f),
+                "MassColonists_DropPods".Translate(SpawnOptions.MaxDropPods), ref podsShown, disabled: tooMany, placeCheckboxNearText: true);
+            if (!tooMany)
+                dropPods = podsShown;
 
             float buttonWidth = (inRect.width - 10f) / 2f;
             Rect buttons = new Rect(inRect.x, inRect.yMax - 35f, inRect.width, 35f);
@@ -273,8 +317,12 @@ namespace MassColonistsWithRename
             {
                 last = new SpawnOptions
                 {
-                    count = count, nick = trimmed, numbered = numbered,
-                    selfTend = selfTend, hostilityResponse = hostilityResponse,
+                    count = count,
+                    nick = trimmed,
+                    numbered = numbered,
+                    selfTend = selfTend,
+                    hostilityResponse = hostilityResponse,
+                    dropPods = dropPods,
                 };
                 Close();
                 MassColonistsDebugActions.BeginPlacement(last);

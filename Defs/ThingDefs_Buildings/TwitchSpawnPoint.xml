@@ -7,7 +7,7 @@
     <description>Colonists and supply drops earned from Twitch subs arrive here. If there is more than one, the first one found is used.</description>
     <thingClass>Building</thingClass>
     <graphicData>
-      <texPath>Things/Building/Misc/CaravanPackingSpot</texPath>
+      <texPath>Things/Building/Misc/CaravanHitchingSpot</texPath>
       <graphicClass>Graphic_Single</graphicClass>
       <color>(145,70,255)</color>
     </graphicData>

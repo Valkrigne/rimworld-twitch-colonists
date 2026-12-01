@@ -39,6 +39,7 @@ namespace MassColonistsWithRename
         public bool enabled;
         public string channel = "";
         public bool pauseOnChoice = true;
+        public bool armColonists = true;
         public List<RewardTier> tiers = DefaultTiers();
 
         public static List<RewardTier> DefaultTiers() => new List<RewardTier>
@@ -52,6 +53,7 @@ namespace MassColonistsWithRename
             Scribe_Values.Look(ref enabled, "enabled");
             Scribe_Values.Look(ref channel, "channel", "");
             Scribe_Values.Look(ref pauseOnChoice, "pauseOnChoice", true);
+            Scribe_Values.Look(ref armColonists, "armColonists", true);
             Scribe_Collections.Look(ref tiers, "tiers", LookMode.Deep);
         }
     }
@@ -99,7 +101,11 @@ namespace MassColonistsWithRename
             list.Label("MassColonists_Twitch_Status".Translate(TwitchChatClient.Status));
             if (list.ButtonText("MassColonists_Twitch_Reconnect".Translate()))
                 ApplyConnection();
+            if (list.ButtonText("MassColonists_Twitch_ViewLog".Translate()))
+                Find.WindowStack.Add(new Dialog_TwitchEventLog());
             list.CheckboxLabeled("MassColonists_Twitch_PauseOnChoice".Translate(), ref Settings.pauseOnChoice);
+            list.CheckboxLabeled("MassColonists_Twitch_ArmColonists".Translate(), ref Settings.armColonists,
+                "MassColonists_Twitch_ArmColonistsTip".Translate());
 
             list.GapLine();
             list.Label("MassColonists_Twitch_TiersHeader".Translate());
@@ -174,6 +180,7 @@ namespace MassColonistsWithRename
             if (Find.AnyPlayerHomeMap == null)
                 return;
             TwitchRewards.ProcessNotices();
+            TwitchRewards.CheckConnection();
         }
     }
 
@@ -183,6 +190,44 @@ namespace MassColonistsWithRename
         private static readonly List<SubEvent> ready = new List<SubEvent>();
 
         /// <summary>Groups received notices into sub events and handles those that are ready.</summary>
+        private static int seenDrops, seenConnects;
+        private static bool warnedDrop;
+
+        /// <summary>Red letter when an established chat connection drops; a message once it's back.</summary>
+        public static void CheckConnection()
+        {
+            int drops = TwitchChatClient.Drops, connects = TwitchChatClient.Connects;
+            if (drops != seenDrops)
+            {
+                seenDrops = drops;
+                seenConnects = connects; // only a join after this drop counts as "back"
+                warnedDrop = true;
+                string label = "MassColonists_Twitch_DroppedLabel".Translate();
+                string text = "MassColonists_Twitch_DroppedText".Translate(TwitchChatClient.NormalizeChannel(TwitchRewardsMod.Settings.channel));
+                TwitchEventLog.Write(label + ": " + text);
+                Find.LetterStack.ReceiveLetter(label, text, LetterDefOf.ThreatBig);
+            }
+            else if (connects != seenConnects)
+            {
+                seenConnects = connects;
+                if (warnedDrop)
+                {
+                    warnedDrop = false;
+                    Notify("MassColonists_Twitch_Reconnected".Translate(), MessageTypeDefOf.PositiveEvent, historical: false);
+                }
+            }
+        }
+
+
+        public static void Notify(string text, MessageTypeDef type, LookTargets targets = null, bool historical = true)
+        {
+            TwitchEventLog.Write(text);
+            if (targets != null)
+                Messages.Message(text, targets, type, historical);
+            else
+                Messages.Message(text, type, historical);
+        }
+
         public static void ProcessNotices()
         {
             while (TwitchChatClient.Notices.TryDequeue(out SubNotice notice))
@@ -193,30 +238,41 @@ namespace MassColonistsWithRename
             ready.Clear();
         }
 
-        public static void Handle(SubEvent ev)
+        public static void Handle(SubEvent ev, bool retriggered = false)
         {
-            List<Dictionary<RewardKind, int>> options = Options(ev.count, TwitchRewardsMod.Settings.tiers);
+            // The one line per event that carries its data, so the log window can re-trigger it.
+            var logTxt = "MassColonists_Twitch_LogReceived".Translate(ev.name, Worth(ev));
+            if (retriggered)
+            {
+                logTxt += " " + "MassColonists_Twitch_LogRetriggered".Translate();
+            }
+            TwitchEventLog.Write(logTxt, ev);
+            List<Dictionary<RewardKind, int>> options = Options(ev.points, TwitchRewardsMod.Settings.tiers);
             if (options.Count == 1)
                 Deliver(ev, options[0]);
             else if (options.Count > 1)
+            {
+                TwitchEventLog.Write("MassColonists_Twitch_ChoiceTitle".Translate(ev.name, Worth(ev)) + " Options: " + string.Join(" | ", options.Select(Label)));
                 Find.WindowStack.Add(new Dialog_ChooseReward(ev, options));
-            // No tier is small enough for this many subs: nothing to give.
+            }
+            // No tier is small enough for this many points: nothing to give.
         }
 
         /// <summary>
         /// One option per tier that fits: as many of that tier as possible, the remainder filled greedily
-        /// with smaller tiers. With tiers 1 → pawn and 5 → crate, 7 subs offer "1 crate + 2 pawns" or "7 pawns".
+        /// with smaller tiers. With tiers 1 → pawn and 5 → crate, 7 points offer "1 crate + 2 pawns" or "7 pawns".
+        /// Tier thresholds (<see cref="RewardTier.subs"/>) are in points; the field keeps its name for saved settings.
         /// </summary>
-        public static List<Dictionary<RewardKind, int>> Options(int subs, List<RewardTier> tiers)
+        public static List<Dictionary<RewardKind, int>> Options(int points, List<RewardTier> tiers)
         {
             List<RewardTier> sorted = tiers.Where(t => t.subs > 0).OrderByDescending(t => t.subs).ToList();
             var options = new List<Dictionary<RewardKind, int>>();
             for (int i = 0; i < sorted.Count; i++)
             {
-                if (sorted[i].subs > subs)
+                if (sorted[i].subs > points)
                     continue;
                 var parts = new Dictionary<RewardKind, int>();
-                int left = subs;
+                int left = points;
                 for (int j = i; j < sorted.Count; j++)
                 {
                     int amount = left / sorted[j].subs;
@@ -235,12 +291,17 @@ namespace MassColonistsWithRename
         public static string Label(Dictionary<RewardKind, int> option) =>
             string.Join(" + ", option.Select(p => ("MassColonists_Twitch_Option" + p.Key).Translate(p.Value).ToString()));
 
+        /// <summary>"3 subs, worth 15 points".</summary>
+        public static string Worth(SubEvent ev) =>
+            (ev.points == 1 ? "MassColonists_Twitch_WorthOnePoint" : ev.count == 1 ? "MassColonists_Twitch_WorthOne" : "MassColonists_Twitch_Worth")
+                .Translate(ev.count, ev.points);
+
         public static void Deliver(SubEvent ev, Dictionary<RewardKind, int> option)
         {
             string name = ev.name;
             if (!TryFindTarget(out Map map, out IntVec3 cell))
             {
-                Messages.Message("MassColonists_Twitch_NoMap".Translate(name), MessageTypeDefOf.RejectInput, historical: false);
+                Notify("MassColonists_Twitch_NoMap".Translate(name), MessageTypeDefOf.RejectInput, historical: false);
                 return;
             }
 
@@ -257,8 +318,8 @@ namespace MassColonistsWithRename
                         break;
                 }
             }
-            Messages.Message("MassColonists_Twitch_Delivered".Translate(name, Label(option)),
-                new LookTargets(cell, map), MessageTypeDefOf.PositiveEvent);
+            Notify("MassColonists_Twitch_Delivered".Translate(name, Worth(ev), Label(option)),
+                MessageTypeDefOf.PositiveEvent, new LookTargets(cell, map));
         }
 
         /// <summary>Spawn point on the current map, else on any colony map; else the colony's trade drop spot.</summary>
@@ -285,25 +346,42 @@ namespace MassColonistsWithRename
                 return false;
             }
             cell = DropCellFinder.TradeDropSpot(map);
-            Messages.Message("MassColonists_Twitch_NoSpawnPoint".Translate(), MessageTypeDefOf.CautionInput, historical: false);
+            Notify("MassColonists_Twitch_NoSpawnPoint".Translate(), MessageTypeDefOf.CautionInput, historical: false);
             return true;
         }
 
         /// <summary>
-        /// Named after the subscriber; numbered (Name1, Name2, ...) when more than one, like the dialog.
-        /// Anonymous gifts get no nickname, so the colonists keep their generated names.
+        /// Named after the subscriber. A lone colonist whose name isn't taken gets it plain ("Alice");
+        /// otherwise they're numbered after the highest existing one (Alice2, Alice3, ...), so someone
+        /// subbing again later still gets a unique colonist. Anonymous gifts get no nickname, so the
+        /// colonists keep their generated names.
         /// </summary>
         private static void SpawnPawns(SubEvent ev, int count, IntVec3 cell, Map map)
         {
-            bool numbered = count > 1;
-            int maxLength = numbered ? Dialog_SpawnColonists.MaxNickLength - 4 : Dialog_SpawnColonists.MaxNickLength;
-            string nick = ev.anonymous ? "" : ev.name.Length > maxLength ? ev.name.Substring(0, maxLength) : ev.name;
+            bool armed = TwitchRewardsMod.Settings.armColonists;
+            string nick = "";
+            bool numbered = false;
+            if (!ev.anonymous)
+            {
+                nick = Truncate(ev.name, Dialog_SpawnColonists.MaxNickLength);
+                numbered = count > 1 || MassColonistsDebugActions.HighestExistingNumber(nick) > 0;
+                if (numbered) // leave room for the number, like the dialog
+                    nick = Truncate(ev.name, Dialog_SpawnColonists.MaxNickLength - 4);
+            }
             MassColonistsDebugActions.Spawn(new SpawnOptions
             {
-                count = count, nick = nick, numbered = numbered,
+                count = count,
+                nick = nick,
+                numbered = numbered,
                 favoriteColor = ev.anonymous ? null : MatchColor(ev.color),
+                // Picked before these colonists exist, so they don't count toward the colony's gear median.
+                gearKind = ProgressionGear.PickGearKind(armed),
+                gearWeapons = armed,
+                dropPods = true,
             }, cell, map);
         }
+
+        private static string Truncate(string text, int max) => text.Length > max ? text.Substring(0, max) : text;
 
         /// <summary>
         /// The game color (the ones offered as favorite colors) closest to a Twitch "#RRGGBB" name color,
@@ -333,26 +411,14 @@ namespace MassColonistsWithRename
         }
 
         /// <summary>
-        /// Like the vanilla "spawn trader stock" debug action: a random orbital trader's stock, dropped in
-        /// pods. Items only; generated slaves and animals are discarded.
+        /// Same generation as the vanilla debug action "Spawn thing set" -> TraderStock: the def's own debug
+        /// params, so a random trader kind of any type. Dropped in pods; items only, so generated slaves
+        /// and animals are discarded.
         /// </summary>
         private static void DropSupplyCrate(IntVec3 cell, Map map)
         {
-            List<TraderKindDef> traders = DefDatabase<TraderKindDef>.AllDefsListForReading.Where(t => t.orbital).ToList();
-            if (traders.Count == 0)
-                return;
-            var parms = default(ThingSetMakerParams);
-            parms.traderDef = traders.RandomElement();
-            parms.tile = map.Tile;
-
-            var items = new List<Thing>();
-            foreach (Thing thing in ThingSetMakerDefOf.TraderStock.root.Generate(parms))
-            {
-                if (thing is Pawn pawn)
-                    Find.WorldPawns.PassToWorld(pawn, PawnDiscardDecideMode.Discard);
-                else
-                    items.Add(thing);
-            }
+            ThingSetMakerDef def = ThingSetMakerDefOf.TraderStock;
+            var items = def.root.Generate(def.debugParams);
             if (items.Count > 0)
                 DropPodUtility.DropThingsNear(cell, map, items, forbid: false);
         }
@@ -364,7 +430,10 @@ namespace MassColonistsWithRename
             var menu = new List<FloatMenuOption>
             {
                 new FloatMenuOption("1 sub", () => Simulate(SubNoticeKind.Sub, 1)),
+                new FloatMenuOption("1 Tier 2 sub", () => Simulate(SubNoticeKind.Sub, 1, plan: "2000")),
+                new FloatMenuOption("1 Tier 3 sub", () => Simulate(SubNoticeKind.Sub, 1, plan: "3000")),
                 new FloatMenuOption("1 gift sub", () => Simulate(SubNoticeKind.Gift, 1)),
+                new FloatMenuOption("3 Tier 2 gift subs", () => SimulateBulk(3, announcementFirst: true, plan: "2000")),
             };
             foreach (int subs in new[] { 5, 7, 10 })
             {
@@ -382,20 +451,21 @@ namespace MassColonistsWithRename
             Find.WindowStack.Add(new FloatMenu(menu));
         }
 
-        private static void SimulateBulk(int subs, bool announcementFirst)
+        private static void SimulateBulk(int subs, bool announcementFirst, string plan = "1000")
         {
             if (announcementFirst)
-                Simulate(SubNoticeKind.BulkGift, subs);
+                Simulate(SubNoticeKind.BulkGift, subs, plan: plan);
             for (int i = 0; i < subs; i++)
-                Simulate(SubNoticeKind.Gift, 0);
+                Simulate(SubNoticeKind.Gift, 0, plan: plan);
             if (!announcementFirst)
-                Simulate(SubNoticeKind.BulkGift, subs);
+                Simulate(SubNoticeKind.BulkGift, subs, plan: plan);
         }
 
-        private static void Simulate(SubNoticeKind kind, int count, bool anonymous = false) =>
+        private static void Simulate(SubNoticeKind kind, int count, bool anonymous = false, string plan = "1000") =>
             TwitchChatClient.Notices.Enqueue(new SubNotice
             {
                 kind = kind, count = count, anonymous = anonymous, receivedUtc = System.DateTime.UtcNow,
+                pointsPerSub = SubNoticeParser.PointsPerSub(plan),
                 login = anonymous ? "ananonymousgifter" : "testgifter",
                 color = anonymous ? "" : "#9146FF",
                 name = anonymous ? "AnAnonymousGifter" : "TestGifter",
@@ -404,8 +474,11 @@ namespace MassColonistsWithRename
 
     public class Dialog_ChooseReward : Window
     {
+        private const float DismissHoldSeconds = 3f;
+
         private readonly SubEvent ev;
         private readonly List<Dictionary<RewardKind, int>> options;
+        private float dismissHoldStart = -1f; // realtime, so the hold works while paused
 
         public Dialog_ChooseReward(SubEvent ev, List<Dictionary<RewardKind, int>> options)
         {
@@ -414,20 +487,20 @@ namespace MassColonistsWithRename
             forcePause = TwitchRewardsMod.Settings.pauseOnChoice;
             absorbInputAroundWindow = forcePause;
             draggable = true;
-            // A reward shouldn't be lost to a stray click or Escape.
+            // A reward shouldn't be lost to a stray click or Escape: dismissing needs a 3-second hold.
             doCloseX = false;
             closeOnClickedOutside = false;
             closeOnCancel = false;
             closeOnAccept = false;
         }
 
-        public override Vector2 InitialSize => new Vector2(420f, 110f + options.Count * 40f);
+        public override Vector2 InitialSize => new Vector2(420f, 155f + options.Count * 40f);
 
         public override void DoWindowContents(Rect inRect)
         {
             float y = inRect.y;
             Text.Font = GameFont.Medium;
-            Widgets.Label(new Rect(inRect.x, y, inRect.width, 35f), "MassColonists_Twitch_ChoiceTitle".Translate(ev.name, ev.count));
+            Widgets.Label(new Rect(inRect.x, y, inRect.width, 35f), "MassColonists_Twitch_ChoiceTitle".Translate(ev.name, TwitchRewards.Worth(ev)));
             y += 38f;
             Text.Font = GameFont.Small;
             Widgets.Label(new Rect(inRect.x, y, inRect.width, 24f), "MassColonists_Twitch_ChoiceHint".Translate());
@@ -442,6 +515,35 @@ namespace MassColonistsWithRename
                     return;
                 }
                 y += 40f;
+            }
+
+            y += 5f;
+            DoDismissButton(new Rect(inRect.x, y, inRect.width, 35f));
+        }
+
+        /// <summary>Dismisses without a reward once held for <see cref="DismissHoldSeconds"/>; releasing or moving off resets it.</summary>
+        private void DoDismissButton(Rect rect)
+        {
+            bool holding = Mouse.IsOver(rect) && Input.GetMouseButton(0);
+            if (!holding)
+                dismissHoldStart = -1f;
+            else if (dismissHoldStart < 0f)
+                dismissHoldStart = Time.realtimeSinceStartup;
+
+            float held = dismissHoldStart < 0f ? 0f : Time.realtimeSinceStartup - dismissHoldStart;
+            string label = held > 0f
+                ? "MassColonists_Twitch_Dismissing".Translate((DismissHoldSeconds - held).ToString("0.0"))
+                : "MassColonists_Twitch_Dismiss".Translate();
+            Widgets.ButtonText(rect, label); // drawn for looks; the hold below does the work
+            if (held > 0f)
+                Widgets.DrawBoxSolid(new Rect(rect.x, rect.y, rect.width * Mathf.Clamp01(held / DismissHoldSeconds), rect.height),
+                    new Color(1f, 0.3f, 0.3f, 0.35f));
+
+            if (held >= DismissHoldSeconds)
+            {
+                Close();
+                TwitchRewards.Notify("MassColonists_Twitch_Dismissed".Translate(ev.name, TwitchRewards.Worth(ev)),
+                    MessageTypeDefOf.NeutralEvent, historical: false);
             }
         }
     }

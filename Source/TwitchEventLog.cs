@@ -1,0 +1,204 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using RimWorld;
+using UnityEngine;
+using Verse;
+
+namespace MassColonistsWithRename
+{
+    /// <summary>
+    /// Audit log of every Twitch popup, letter and message: TwitchColonists.log in RimWorld's save data
+    /// folder (next to Config and Saves), out of the player's way. Rolls over to .old at 1 MB.
+    /// Line format: "time \t text [\t event]". The event data, on the one "received" line per sub event,
+    /// lets <see cref="Dialog_TwitchEventLog"/> re-trigger it.
+    /// </summary>
+    public static class TwitchEventLog
+    {
+        private const long MaxBytes = 1024 * 1024;
+        private const string TimeFormat = "yyyy-MM-dd HH:mm:ss";
+        private static bool writeFailed;
+
+        public struct Entry
+        {
+            public string time;
+            public string text;
+            public SubEvent? ev;
+        }
+
+        public static string FilePath => Path.Combine(GenFilePaths.SaveDataFolderPath, "TwitchColonists.log");
+
+        public static void Write(string text, SubEvent? ev = null)
+        {
+            try
+            {
+                string path = FilePath;
+                var file = new FileInfo(path);
+                if (file.Exists && file.Length > MaxBytes)
+                {
+                    string old = path + ".old";
+                    File.Delete(old);
+                    File.Move(path, old);
+                }
+                string line = DateTime.Now.ToString(TimeFormat, CultureInfo.InvariantCulture) + "\t" + OneLine(text);
+                if (ev is SubEvent e)
+                    line += "\t" + Encode(e);
+                File.AppendAllText(path, line + "\n");
+            }
+            catch (Exception e)
+            {
+                // Logging must never break a reward; report once so a broken log path is noticed.
+                if (!writeFailed)
+                {
+                    writeFailed = true;
+                    Log.Warning("[Twitch Colonists] Could not write " + FilePath + ": " + e.Message);
+                }
+            }
+        }
+
+        /// <summary>The newest <paramref name="max"/> entries, newest first.</summary>
+        public static List<Entry> ReadNewest(int max)
+        {
+            var entries = new List<Entry>();
+            try
+            {
+                if (!File.Exists(FilePath))
+                    return entries;
+                string[] lines = File.ReadAllLines(FilePath);
+                for (int i = lines.Length - 1; i >= 0 && entries.Count < max; i--)
+                {
+                    if (lines[i].Length == 0)
+                        continue;
+                    string[] parts = lines[i].Split('\t');
+                    entries.Add(parts.Length < 2
+                        ? new Entry { time = "", text = lines[i] }
+                        : new Entry { time = parts[0], text = parts[1], ev = parts.Length > 2 ? Decode(parts[2]) : null });
+                }
+            }
+            catch (Exception e)
+            {
+                entries.Add(new Entry { time = "", text = "Could not read " + FilePath + ": " + e.Message });
+            }
+            return entries;
+        }
+
+        private static string OneLine(string text) => text.Replace("\t", " ").Replace("\r", "").Replace("\n", " ");
+
+        // Name last, so it may contain anything but tabs and newlines.
+        private static string Encode(SubEvent ev) =>
+            "count=" + ev.count + ";points=" + ev.points + ";anonymous=" + (ev.anonymous ? 1 : 0) +
+            ";color=" + OneLine(ev.color ?? "") + ";name=" + OneLine(ev.name ?? "");
+
+        private static SubEvent? Decode(string data)
+        {
+            string[] fields = data.Split(new[] { ';' }, 5);
+            if (fields.Length != 5)
+                return null;
+            string Value(int i, string key) => fields[i].StartsWith(key + "=") ? fields[i].Substring(key.Length + 1) : null;
+            string count = Value(0, "count"), points = Value(1, "points"), anonymous = Value(2, "anonymous"),
+                color = Value(3, "color"), name = Value(4, "name");
+            if (!int.TryParse(count, out int c) || !int.TryParse(points, out int p) || anonymous == null || color == null || string.IsNullOrEmpty(name))
+                return null;
+            return new SubEvent { count = c, points = p, anonymous = anonymous == "1", color = color, name = name };
+        }
+    }
+
+    /// <summary>Shows the event log, newest first, with a re-trigger button on each sub event.</summary>
+    public class Dialog_TwitchEventLog : Window
+    {
+        private const int MaxEntries = 500;
+        private const float TimeWidth = 140f;
+        private const float ButtonWidth = 100f;
+
+        private List<TwitchEventLog.Entry> entries;
+        private List<float> heights;
+        private float heightsWidth = -1f;
+        private Vector2 scroll;
+
+        public Dialog_TwitchEventLog()
+        {
+            doCloseX = true;
+            doCloseButton = true;
+            closeOnClickedOutside = true;
+            draggable = true;
+            Reload();
+        }
+
+        public override Vector2 InitialSize => new Vector2(860f, 620f);
+
+        private void Reload()
+        {
+            entries = TwitchEventLog.ReadNewest(MaxEntries);
+            heightsWidth = -1f;
+        }
+
+        public override void DoWindowContents(Rect inRect)
+        {
+            float y = inRect.y;
+            Text.Font = GameFont.Medium;
+            Widgets.Label(new Rect(inRect.x, y, inRect.width - 110f, 35f), "MassColonists_Twitch_LogTitle".Translate());
+            Text.Font = GameFont.Small;
+            if (Widgets.ButtonText(new Rect(inRect.xMax - 100f, y, 100f, 30f), "MassColonists_Twitch_LogRefresh".Translate()))
+                Reload();
+            y += 38f;
+
+            GUI.color = Color.gray;
+            Widgets.Label(new Rect(inRect.x, y, inRect.width, 24f), TwitchEventLog.FilePath);
+            GUI.color = Color.white;
+            y += 28f;
+
+            // Leave room for the window's own close button.
+            Rect outRect = new Rect(inRect.x, y, inRect.width, inRect.yMax - y - CloseButSize.y - 10f);
+            if (entries.Count == 0)
+            {
+                Widgets.Label(outRect, "MassColonists_Twitch_LogEmpty".Translate());
+                return;
+            }
+
+            float textWidth = outRect.width - 16f - TimeWidth - ButtonWidth - 10f;
+            if (heightsWidth != textWidth)
+            {
+                heightsWidth = textWidth;
+                heights = entries.Select(e => Mathf.Max(30f, Text.CalcHeight(e.text, textWidth) + 6f)).ToList();
+            }
+            Rect viewRect = new Rect(0f, 0f, outRect.width - 16f, heights.Sum());
+
+            bool canTrigger = Current.ProgramState == ProgramState.Playing && Find.AnyPlayerHomeMap != null;
+            Widgets.BeginScrollView(outRect, ref scroll, viewRect);
+            float rowY = 0f;
+            for (int i = 0; i < entries.Count; i++)
+            {
+                TwitchEventLog.Entry entry = entries[i];
+                Rect row = new Rect(0f, rowY, viewRect.width, heights[i]);
+                rowY += heights[i];
+                if (row.yMax < scroll.y || row.y > scroll.y + outRect.height)
+                    continue; // off screen
+                if (i % 2 == 1)
+                    Widgets.DrawLightHighlight(row);
+
+                GUI.color = Color.gray;
+                Widgets.Label(new Rect(row.x + 4f, row.y + 3f, TimeWidth, row.height), entry.time);
+                GUI.color = Color.white;
+                Widgets.Label(new Rect(row.x + TimeWidth, row.y + 3f, textWidth, row.height), entry.text);
+
+                if (entry.ev is SubEvent ev)
+                {
+                    Rect button = new Rect(row.xMax - ButtonWidth, row.y + 2f, ButtonWidth, 26f);
+                    if (Widgets.ButtonText(button, "MassColonists_Twitch_LogRetrigger".Translate(), active: canTrigger) && canTrigger)
+                        Find.WindowStack.Add(Dialog_MessageBox.CreateConfirmation(
+                            "MassColonists_Twitch_LogRetriggerConfirm".Translate(ev.name, TwitchRewards.Worth(ev)),
+                            () =>
+                            {
+                                TwitchRewards.Handle(ev, retriggered: true);
+                                Reload();
+                            }));
+                    if (!canTrigger)
+                        TooltipHandler.TipRegion(button, "MassColonists_Twitch_LogRetriggerNeedsGame".Translate());
+                }
+            }
+            Widgets.EndScrollView();
+        }
+    }
+}

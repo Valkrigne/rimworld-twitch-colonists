@@ -6,25 +6,23 @@ using System.Net.Security;
 using System.Net.Sockets;
 using System.Text;
 using System.Threading;
-
 namespace MassColonistsWithRename
 {
-    /// <summary>One reward-worthy event: who to credit and how many subs arrived together.</summary>
+    /// <summary>One reward-worthy event: who to credit, how many subs arrived together and what they're worth.</summary>
     public struct SubEvent
     {
         public string name;
-        public int count;
+        public int count;  // subs
+        public int points; // reward value: subs weighted by tier (see SubNoticeParser.PointsPerSub)
         public bool anonymous;
         public string color; // chat name color as "#RRGGBB", or empty if the user never set one
     }
-
     public enum SubNoticeKind
     {
         Sub,      // the viewer subscribed themselves (sub, resub, Prime, continuing a gifted sub)
         Gift,     // one gifted sub ("subgift")
         BulkGift, // announcement of N gifted subs ("submysterygift")
     }
-
     /// <summary>A parsed Twitch sub notice, before gift grouping.</summary>
     public struct SubNotice
     {
@@ -32,11 +30,11 @@ namespace MassColonistsWithRename
         public string login;
         public string name;
         public int count; // BulkGift only
+        public int pointsPerSub; // from the sub tier: 1, 2 or 5
         public bool anonymous;
         public string color;
         public DateTime receivedUtc;
     }
-
     /// <summary>
     /// Read-only, anonymous connection to Twitch chat (IRC over TLS). Anonymous "justinfan" logins can
     /// read USERNOTICE sub events without OAuth. Runs on a background thread and only touches
@@ -46,12 +44,19 @@ namespace MassColonistsWithRename
     {
         private const string Host = "irc.chat.twitch.tv";
         private const int Port = 6697;
-
         public static readonly ConcurrentQueue<SubNotice> Notices = new ConcurrentQueue<SubNotice>();
         public static volatile string Status = "Not connected";
-
+        /// <summary>For the in-game status line: joined right now, and the channel of the running session (null when stopped).</summary>
+        public static volatile bool Connected;
+        public static volatile string Channel;
+        /// <summary>
+        /// Counts unexpected drops of an established connection (not failed connect attempts, a Stop(),
+        /// or Twitch's own RECONNECT request), so the game can warn once per drop. <see cref="Connects"/>
+        /// counts successful joins, so it can tell when the connection is back.
+        /// </summary>
+        public static volatile int Drops;
+        public static volatile int Connects;
         private static Session current;
-
         /// <summary>Each connection attempt owns its stop flag, so a restart can't revive an old thread.</summary>
         private class Session
         {
@@ -59,10 +64,8 @@ namespace MassColonistsWithRename
             public volatile TcpClient tcp;
             public string channel;
         }
-
         public static string NormalizeChannel(string channel) =>
             (channel ?? "").Trim().TrimStart('#').ToLowerInvariant();
-
         public static void Start(string channel)
         {
             Stop();
@@ -74,25 +77,27 @@ namespace MassColonistsWithRename
             }
             var session = new Session { channel = channel };
             current = session;
+            Channel = channel;
             new Thread(() => Run(session)) { IsBackground = true, Name = "MassColonists Twitch" }.Start();
         }
-
         public static void Stop()
         {
             Session session = current;
             current = null;
+            Connected = false;
+            Channel = null;
             if (session == null)
                 return;
             session.stopped = true;
             try { session.tcp?.Close(); } catch { /* closing unblocks the reader; errors don't matter */ }
             Status = "Not connected";
         }
-
         private static void Run(Session session)
         {
             int delayMs = 2000;
             while (!session.stopped)
             {
+                bool joined = false, reconnectRequested = false;
                 try
                 {
                     Status = "Connecting to #" + session.channel + "...";
@@ -112,7 +117,6 @@ namespace MassColonistsWithRename
                             writer.WriteLine("PASS SCHMOOPIIE");
                             writer.WriteLine("NICK justinfan" + new Random().Next(10000, 99999));
                             writer.WriteLine("JOIN #" + session.channel);
-
                             string line;
                             while (!session.stopped && (line = reader.ReadLine()) != null)
                             {
@@ -121,10 +125,16 @@ namespace MassColonistsWithRename
                                 else if (line.Contains(" JOIN #" + session.channel))
                                 {
                                     Status = "Connected to #" + session.channel;
+                                    Connected = true;
                                     delayMs = 2000;
+                                    joined = true;
+                                    Connects++;
                                 }
                                 else if (line.Contains(" RECONNECT"))
+                                {
+                                    reconnectRequested = true; // Twitch maintenance: reconnect quietly
                                     break;
+                                }
                                 else if (SubNoticeParser.TryParse(line, DateTime.UtcNow, out SubNotice notice))
                                     Notices.Enqueue(notice);
                             }
@@ -138,20 +148,31 @@ namespace MassColonistsWithRename
                     if (!session.stopped)
                         Status = "Disconnected (" + e.Message + "), retrying...";
                 }
-
+                if (!session.stopped)
+                    Connected = false;
+                if (joined && !reconnectRequested && !session.stopped)
+                    Drops++;
                 for (int waited = 0; waited < delayMs && !session.stopped; waited += 250)
                     Thread.Sleep(250);
                 delayMs = Math.Min(delayMs * 2, 60000);
             }
         }
     }
-
     /// <summary>Turns Twitch USERNOTICE lines into <see cref="SubNotice"/>s. Stateless; grouping is <see cref="GiftGrouper"/>'s job.</summary>
     public static class SubNoticeParser
     {
         /// <summary>The login Twitch uses as the gifter on every anonymous gift.</summary>
         private const string AnonymousGifterLogin = "ananonymousgifter";
-
+        /// <summary>Reward value of one sub by plan: Tier 2 counts as 2, Tier 3 as 5; Tier 1, Prime and unknown as 1.</summary>
+        public static int PointsPerSub(string subPlan)
+        {
+            switch (subPlan)
+            {
+                case "2000": return 2;
+                case "3000": return 5;
+                default: return 1;
+            }
+        }
         public static bool TryParse(string line, DateTime receivedUtc, out SubNotice notice)
         {
             notice = default;
@@ -164,7 +185,6 @@ namespace MassColonistsWithRename
             string[] parts = line.Substring(space + 1).Split(new[] { ' ' }, 3);
             if (parts.Length < 2 || parts[1] != "USERNOTICE")
                 return false;
-
             Dictionary<string, string> tags = ParseTags(line.Substring(1, space - 1));
             string login = Tag(tags, "login");
             string name = Tag(tags, "display-name");
@@ -172,12 +192,13 @@ namespace MassColonistsWithRename
                 name = login;
             if (name.Length == 0)
                 return false;
-
             notice = new SubNotice
             {
                 login = login, name = name, receivedUtc = receivedUtc,
                 anonymous = login == AnonymousGifterLogin,
                 color = Tag(tags, "color"),
+                // Absent on giftpaidupgrade/anongiftpaidupgrade (continuing a gift), which count as 1.
+                pointsPerSub = PointsPerSub(Tag(tags, "msg-param-sub-plan")),
             };
             switch (Tag(tags, "msg-id"))
             {
@@ -198,10 +219,8 @@ namespace MassColonistsWithRename
                     return false;
             }
         }
-
         private static string Tag(Dictionary<string, string> tags, string key) =>
             tags.TryGetValue(key, out string value) ? value : "";
-
         private static Dictionary<string, string> ParseTags(string raw)
         {
             var tags = new Dictionary<string, string>();
@@ -213,7 +232,6 @@ namespace MassColonistsWithRename
             }
             return tags;
         }
-
         /// <summary>IRCv3 tag value unescaping.</summary>
         private static string Unescape(string value)
         {
@@ -242,7 +260,6 @@ namespace MassColonistsWithRename
             return sb.ToString();
         }
     }
-
     /// <summary>
     /// Debounces gift notices per gifter so a gift of N subs counts once, as N. Twitch sends one
     /// "submysterygift" (with the total) plus one "subgift" per recipient, in no guaranteed order.
@@ -254,27 +271,23 @@ namespace MassColonistsWithRename
     public class GiftGrouper
     {
         public static readonly TimeSpan QuietTime = TimeSpan.FromSeconds(5);
-
         private class Burst
         {
             public string name;
             public bool anonymous;
             public string color;
-            public int announced;
-            public int gifts;
+            public int announced, announcedPoints;
+            public int gifts, giftPoints;
             public DateTime lastUtc;
         }
-
         private readonly Dictionary<string, Burst> bursts = new Dictionary<string, Burst>();
-
         public void Add(SubNotice notice, List<SubEvent> output)
         {
             if (notice.kind == SubNoticeKind.Sub)
             {
-                output.Add(new SubEvent { name = notice.name, count = 1 });
+                output.Add(new SubEvent { name = notice.name, count = 1, points = notice.pointsPerSub, color = notice.color });
                 return;
             }
-
             // A backlog (e.g. notices queued while in the main menu) can hold a burst that had already
             // gone quiet before this notice arrived: close it first, by timestamps, not flush timing.
             if (bursts.TryGetValue(notice.login, out Burst burst) && notice.receivedUtc - burst.lastUtc >= QuietTime)
@@ -289,13 +302,18 @@ namespace MassColonistsWithRename
             if (!string.IsNullOrEmpty(notice.color))
                 burst.color = notice.color;
             if (notice.kind == SubNoticeKind.BulkGift)
+            {
                 burst.announced += notice.count;
+                burst.announcedPoints += notice.count * notice.pointsPerSub;
+            }
             else
+            {
                 burst.gifts++;
+                burst.giftPoints += notice.pointsPerSub;
+            }
             if (notice.receivedUtc > burst.lastUtc)
                 burst.lastUtc = notice.receivedUtc;
         }
-
         /// <summary>Emits bursts whose gifter has been quiet for <see cref="QuietTime"/>.</summary>
         public void Flush(DateTime nowUtc, List<SubEvent> output)
         {
@@ -312,8 +330,22 @@ namespace MassColonistsWithRename
                 foreach (string login in done)
                     bursts.Remove(login);
         }
-
-        private static void Emit(Burst burst, List<SubEvent> output) =>
-            output.Add(new SubEvent { name = burst.name, count = Math.Max(burst.announced, burst.gifts), anonymous = burst.anonymous, color = burst.color });
+        /// <summary>Whichever side saw more subs (announcement or individual gifts) supplies both counts.</summary>
+        private static void Emit(Burst burst, List<SubEvent> output)
+        {
+            bool useAnnounced = burst.announced >= burst.gifts;
+            output.Add(new SubEvent
+            {
+                name = burst.name, anonymous = burst.anonymous, color = burst.color,
+                count = useAnnounced ? burst.announced : burst.gifts,
+                points = useAnnounced ? burst.announcedPoints : burst.giftPoints,
+            });
+        }
     }
 }
+
+
+
+
+
+
