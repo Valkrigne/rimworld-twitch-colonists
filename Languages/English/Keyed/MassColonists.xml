@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LanguageData>
+  <MassColonists_DialogTitle>Mass spawn colonists</MassColonists_DialogTitle>
+  <MassColonists_DialogHint>All are baseliners. After confirming, click where they should appear.</MassColonists_DialogHint>
+  <MassColonists_Count>How many</MassColonists_Count>
+  <MassColonists_Nickname>Nickname</MassColonists_Nickname>
+  <MassColonists_Numbered>Add a number to each nickname</MassColonists_Numbered>
+  <MassColonists_PreviewRandom>Leave the nickname empty to keep their generated names.</MassColonists_PreviewRandom>
+  <MassColonists_PreviewSame>Nickname: {0}</MassColonists_PreviewSame>
+  <MassColonists_PreviewRange>Nicknames: {0} to {1}</MassColonists_PreviewRange>
+  <MassColonists_Hostility>When attacked</MassColonists_Hostility>
+  <MassColonists_HostilityDefault>Leave default</MassColonists_HostilityDefault>
+  <MassColonists_SelfTend>Allow self-tending (only colonists who can do doctor work)</MassColonists_SelfTend>
+  <MassColonists_Confirm>Choose location</MassColonists_Confirm>
+  <MassColonists_ToolLabel>Spawn {0} baseliner colonists</MassColonists_ToolLabel>
+  <MassColonists_Spawned>{0} baseliner colonists have arrived.</MassColonists_Spawned>
+  <MassColonists_NoRoom>Could not find room for {0} of the colonists.</MassColonists_NoRoom>
+  <MassColonists_Twitch_SettingsCategory>Twitch Colonists</MassColonists_Twitch_SettingsCategory>
+  <MassColonists_Twitch_Enabled>Connect to Twitch chat</MassColonists_Twitch_Enabled>
+  <MassColonists_Twitch_Channel>Channel name</MassColonists_Twitch_Channel>
+  <MassColonists_Twitch_Status>Status: {0}</MassColonists_Twitch_Status>
+  <MassColonists_Twitch_Reconnect>Apply / reconnect</MassColonists_Twitch_Reconnect>
+  <MassColonists_Twitch_PauseOnChoice>Pause the game while choosing a reward</MassColonists_Twitch_PauseOnChoice>
+  <MassColonists_Twitch_TiersHeader>Rewards. Subs given at once are split into the largest rewards that fit, the rest into smaller ones. If more than one tier fits, you choose.</MassColonists_Twitch_TiersHeader>
+  <MassColonists_Twitch_Subs>Subs</MassColonists_Twitch_Subs>
+  <MassColonists_Twitch_KindPawn>Colonist named after the subscriber</MassColonists_Twitch_KindPawn>
+  <MassColonists_Twitch_KindSupplyCrate>Supply crate (orbital trader stock)</MassColonists_Twitch_KindSupplyCrate>
+  <MassColonists_Twitch_RemoveTier>Remove</MassColonists_Twitch_RemoveTier>
+  <MassColonists_Twitch_AddTier>Add reward tier</MassColonists_Twitch_AddTier>
+  <MassColonists_Twitch_OptionPawn>{0}x colonist</MassColonists_Twitch_OptionPawn>
+  <MassColonists_Twitch_OptionSupplyCrate>{0}x supply crate</MassColonists_Twitch_OptionSupplyCrate>
+  <MassColonists_Twitch_ChoiceTitle>{0}: {1} subs!</MassColonists_Twitch_ChoiceTitle>
+  <MassColonists_Twitch_ChoiceHint>Choose a reward.</MassColonists_Twitch_ChoiceHint>
+  <MassColonists_Twitch_Delivered>Twitch reward from {0}: {1}</MassColonists_Twitch_Delivered>
+  <MassColonists_Twitch_NoSpawnPoint>No Twitch spawn point built, so the reward arrived at the drop spot. Build one under Architect → Misc.</MassColonists_Twitch_NoSpawnPoint>
+  <MassColonists_Twitch_NoMap>Could not deliver the Twitch reward from {0}: no colony map.</MassColonists_Twitch_NoMap>
+</LanguageData>

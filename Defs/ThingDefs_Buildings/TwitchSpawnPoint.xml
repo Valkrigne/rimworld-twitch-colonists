@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+  <!-- Modeled on vanilla CaravanPackingSpot; reuses its texture with a tint. -->
+  <ThingDef ParentName="BuildingBase">
+    <defName>MassColonists_TwitchSpawnPoint</defName>
+    <label>Twitch spawn point</label>
+    <description>Colonists and supply drops earned from Twitch subs arrive here. If there is more than one, the first one found is used.</description>
+    <thingClass>Building</thingClass>
+    <graphicData>
+      <texPath>Things/Building/Misc/CaravanPackingSpot</texPath>
+      <graphicClass>Graphic_Single</graphicClass>
+      <color>(145,70,255)</color>
+    </graphicData>
+    <altitudeLayer>FloorEmplacement</altitudeLayer>
+    <statBases>
+      <WorkToBuild>0</WorkToBuild>
+    </statBases>
+    <rotatable>false</rotatable>
+    <scatterableOnMapGen>false</scatterableOnMapGen>
+    <useHitPoints>false</useHitPoints>
+    <designationCategory>Misc</designationCategory>
+    <passability>Standable</passability>
+    <building>
+      <sowTag>SupportPlantsOnly</sowTag>
+      <canPlaceOverImpassablePlant>false</canPlaceOverImpassablePlant>
+      <ai_chillDestination>false</ai_chillDestination>
+      <artificialForMeditationPurposes>false</artificialForMeditationPurposes>
+    </building>
+  </ThingDef>
+</Defs>

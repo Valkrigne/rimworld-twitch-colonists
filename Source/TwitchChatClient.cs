@@ -1,0 +1,319 @@
+using System;
+using System.Collections.Concurrent;
+using System.Collections.Generic;
+using System.IO;
+using System.Net.Security;
+using System.Net.Sockets;
+using System.Text;
+using System.Threading;
+
+namespace MassColonistsWithRename
+{
+    /// <summary>One reward-worthy event: who to credit and how many subs arrived together.</summary>
+    public struct SubEvent
+    {
+        public string name;
+        public int count;
+        public bool anonymous;
+        public string color; // chat name color as "#RRGGBB", or empty if the user never set one
+    }
+
+    public enum SubNoticeKind
+    {
+        Sub,      // the viewer subscribed themselves (sub, resub, Prime, continuing a gifted sub)
+        Gift,     // one gifted sub ("subgift")
+        BulkGift, // announcement of N gifted subs ("submysterygift")
+    }
+
+    /// <summary>A parsed Twitch sub notice, before gift grouping.</summary>
+    public struct SubNotice
+    {
+        public SubNoticeKind kind;
+        public string login;
+        public string name;
+        public int count; // BulkGift only
+        public bool anonymous;
+        public string color;
+        public DateTime receivedUtc;
+    }
+
+    /// <summary>
+    /// Read-only, anonymous connection to Twitch chat (IRC over TLS). Anonymous "justinfan" logins can
+    /// read USERNOTICE sub events without OAuth. Runs on a background thread and only touches
+    /// <see cref="Notices"/> and <see cref="Status"/>; the game groups and handles them on the main thread.
+    /// </summary>
+    public static class TwitchChatClient
+    {
+        private const string Host = "irc.chat.twitch.tv";
+        private const int Port = 6697;
+
+        public static readonly ConcurrentQueue<SubNotice> Notices = new ConcurrentQueue<SubNotice>();
+        public static volatile string Status = "Not connected";
+
+        private static Session current;
+
+        /// <summary>Each connection attempt owns its stop flag, so a restart can't revive an old thread.</summary>
+        private class Session
+        {
+            public volatile bool stopped;
+            public volatile TcpClient tcp;
+            public string channel;
+        }
+
+        public static string NormalizeChannel(string channel) =>
+            (channel ?? "").Trim().TrimStart('#').ToLowerInvariant();
+
+        public static void Start(string channel)
+        {
+            Stop();
+            channel = NormalizeChannel(channel);
+            if (channel.Length == 0)
+            {
+                Status = "No channel set";
+                return;
+            }
+            var session = new Session { channel = channel };
+            current = session;
+            new Thread(() => Run(session)) { IsBackground = true, Name = "MassColonists Twitch" }.Start();
+        }
+
+        public static void Stop()
+        {
+            Session session = current;
+            current = null;
+            if (session == null)
+                return;
+            session.stopped = true;
+            try { session.tcp?.Close(); } catch { /* closing unblocks the reader; errors don't matter */ }
+            Status = "Not connected";
+        }
+
+        private static void Run(Session session)
+        {
+            int delayMs = 2000;
+            while (!session.stopped)
+            {
+                try
+                {
+                    Status = "Connecting to #" + session.channel + "...";
+                    using (var tcp = new TcpClient())
+                    {
+                        session.tcp = tcp;
+                        tcp.Connect(Host, Port);
+                        // Twitch pings about every 5 minutes; a longer silence means the connection is dead.
+                        tcp.ReceiveTimeout = 6 * 60 * 1000;
+                        using (var ssl = new SslStream(tcp.GetStream()))
+                        {
+                            ssl.AuthenticateAsClient(Host);
+                            var utf8 = new UTF8Encoding(false);
+                            var reader = new StreamReader(ssl, utf8);
+                            var writer = new StreamWriter(ssl, utf8) { NewLine = "\r\n", AutoFlush = true };
+                            writer.WriteLine("CAP REQ :twitch.tv/tags twitch.tv/commands");
+                            writer.WriteLine("PASS SCHMOOPIIE");
+                            writer.WriteLine("NICK justinfan" + new Random().Next(10000, 99999));
+                            writer.WriteLine("JOIN #" + session.channel);
+
+                            string line;
+                            while (!session.stopped && (line = reader.ReadLine()) != null)
+                            {
+                                if (line.StartsWith("PING"))
+                                    writer.WriteLine("PONG" + line.Substring(4));
+                                else if (line.Contains(" JOIN #" + session.channel))
+                                {
+                                    Status = "Connected to #" + session.channel;
+                                    delayMs = 2000;
+                                }
+                                else if (line.Contains(" RECONNECT"))
+                                    break;
+                                else if (SubNoticeParser.TryParse(line, DateTime.UtcNow, out SubNotice notice))
+                                    Notices.Enqueue(notice);
+                            }
+                        }
+                    }
+                    if (!session.stopped)
+                        Status = "Disconnected, reconnecting...";
+                }
+                catch (Exception e)
+                {
+                    if (!session.stopped)
+                        Status = "Disconnected (" + e.Message + "), retrying...";
+                }
+
+                for (int waited = 0; waited < delayMs && !session.stopped; waited += 250)
+                    Thread.Sleep(250);
+                delayMs = Math.Min(delayMs * 2, 60000);
+            }
+        }
+    }
+
+    /// <summary>Turns Twitch USERNOTICE lines into <see cref="SubNotice"/>s. Stateless; grouping is <see cref="GiftGrouper"/>'s job.</summary>
+    public static class SubNoticeParser
+    {
+        /// <summary>The login Twitch uses as the gifter on every anonymous gift.</summary>
+        private const string AnonymousGifterLogin = "ananonymousgifter";
+
+        public static bool TryParse(string line, DateTime receivedUtc, out SubNotice notice)
+        {
+            notice = default;
+            if (line == null || !line.StartsWith("@"))
+                return false;
+            int space = line.IndexOf(' ');
+            if (space < 0)
+                return false;
+            // After the tags: ":tmi.twitch.tv USERNOTICE #channel[ :message]"
+            string[] parts = line.Substring(space + 1).Split(new[] { ' ' }, 3);
+            if (parts.Length < 2 || parts[1] != "USERNOTICE")
+                return false;
+
+            Dictionary<string, string> tags = ParseTags(line.Substring(1, space - 1));
+            string login = Tag(tags, "login");
+            string name = Tag(tags, "display-name");
+            if (name.Length == 0)
+                name = login;
+            if (name.Length == 0)
+                return false;
+
+            notice = new SubNotice
+            {
+                login = login, name = name, receivedUtc = receivedUtc,
+                anonymous = login == AnonymousGifterLogin,
+                color = Tag(tags, "color"),
+            };
+            switch (Tag(tags, "msg-id"))
+            {
+                case "sub":
+                case "resub":
+                case "primepaidupgrade":
+                case "giftpaidupgrade":
+                case "anongiftpaidupgrade":
+                    notice.kind = SubNoticeKind.Sub;
+                    return true;
+                case "submysterygift":
+                    notice.kind = SubNoticeKind.BulkGift;
+                    return int.TryParse(Tag(tags, "msg-param-mass-gift-count"), out notice.count) && notice.count > 0;
+                case "subgift":
+                    notice.kind = SubNoticeKind.Gift;
+                    return true;
+                default:
+                    return false;
+            }
+        }
+
+        private static string Tag(Dictionary<string, string> tags, string key) =>
+            tags.TryGetValue(key, out string value) ? value : "";
+
+        private static Dictionary<string, string> ParseTags(string raw)
+        {
+            var tags = new Dictionary<string, string>();
+            foreach (string pair in raw.Split(';'))
+            {
+                int eq = pair.IndexOf('=');
+                if (eq > 0)
+                    tags[pair.Substring(0, eq)] = Unescape(pair.Substring(eq + 1));
+            }
+            return tags;
+        }
+
+        /// <summary>IRCv3 tag value unescaping.</summary>
+        private static string Unescape(string value)
+        {
+            if (value.IndexOf('\\') < 0)
+                return value;
+            var sb = new StringBuilder(value.Length);
+            for (int i = 0; i < value.Length; i++)
+            {
+                char c = value[i];
+                if (c != '\\' || i + 1 >= value.Length)
+                {
+                    if (c != '\\')
+                        sb.Append(c);
+                    continue;
+                }
+                char next = value[++i];
+                switch (next)
+                {
+                    case ':': sb.Append(';'); break;
+                    case 's': sb.Append(' '); break;
+                    case 'r': sb.Append('\r'); break;
+                    case 'n': sb.Append('\n'); break;
+                    default: sb.Append(next); break;
+                }
+            }
+            return sb.ToString();
+        }
+    }
+
+    /// <summary>
+    /// Debounces gift notices per gifter so a gift of N subs counts once, as N. Twitch sends one
+    /// "submysterygift" (with the total) plus one "subgift" per recipient, in no guaranteed order.
+    /// Each notice restarts the gifter's quiet timer; once they've been quiet for <see cref="QuietTime"/>
+    /// the burst becomes one event of max(announced total, individual gifts seen). That covers any
+    /// order, a missing follow-up (the total wins) and a missed announcement (the gifts are counted).
+    /// Not thread-safe; used on the main thread only.
+    /// </summary>
+    public class GiftGrouper
+    {
+        public static readonly TimeSpan QuietTime = TimeSpan.FromSeconds(5);
+
+        private class Burst
+        {
+            public string name;
+            public bool anonymous;
+            public string color;
+            public int announced;
+            public int gifts;
+            public DateTime lastUtc;
+        }
+
+        private readonly Dictionary<string, Burst> bursts = new Dictionary<string, Burst>();
+
+        public void Add(SubNotice notice, List<SubEvent> output)
+        {
+            if (notice.kind == SubNoticeKind.Sub)
+            {
+                output.Add(new SubEvent { name = notice.name, count = 1 });
+                return;
+            }
+
+            // A backlog (e.g. notices queued while in the main menu) can hold a burst that had already
+            // gone quiet before this notice arrived: close it first, by timestamps, not flush timing.
+            if (bursts.TryGetValue(notice.login, out Burst burst) && notice.receivedUtc - burst.lastUtc >= QuietTime)
+            {
+                Emit(burst, output);
+                burst = null;
+            }
+            if (burst == null)
+                bursts[notice.login] = burst = new Burst();
+            burst.name = notice.name;
+            burst.anonymous = notice.anonymous;
+            if (!string.IsNullOrEmpty(notice.color))
+                burst.color = notice.color;
+            if (notice.kind == SubNoticeKind.BulkGift)
+                burst.announced += notice.count;
+            else
+                burst.gifts++;
+            if (notice.receivedUtc > burst.lastUtc)
+                burst.lastUtc = notice.receivedUtc;
+        }
+
+        /// <summary>Emits bursts whose gifter has been quiet for <see cref="QuietTime"/>.</summary>
+        public void Flush(DateTime nowUtc, List<SubEvent> output)
+        {
+            List<string> done = null;
+            foreach (KeyValuePair<string, Burst> pair in bursts)
+            {
+                Burst burst = pair.Value;
+                if (nowUtc - burst.lastUtc < QuietTime)
+                    continue;
+                Emit(burst, output);
+                (done ?? (done = new List<string>())).Add(pair.Key);
+            }
+            if (done != null)
+                foreach (string login in done)
+                    bursts.Remove(login);
+        }
+
+        private static void Emit(Burst burst, List<SubEvent> output) =>
+            output.Add(new SubEvent { name = burst.name, count = Math.Max(burst.announced, burst.gifts), anonymous = burst.anonymous, color = burst.color });
+    }
+}

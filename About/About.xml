@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ModMetaData>
+  <name>Twitch Colonists</name>
+  <authors>
+    <li>Valkrigne</li>
+    <li>Maz</li>
+  </authors>
+  <packageId>valkrigne.twitchcolonists</packageId>
+  <supportedVersions>
+    <li>1.6</li>
+    <li>1.7</li>
+  </supportedVersions>
+  <incompatibleWith>
+    <li>maz.masscolonists</li>
+    <li>maz.masscolonistswithrename</li>
+  </incompatibleWith>
+  <description>Reward your Twitch subs with colonists and supplies, and spawn any number of colonists at once.
+
+TWITCH REWARDS
+In the mod settings, enter your Twitch channel. No Twitch login needed. Each sub (new, resub, Prime or gifted) brings in a colonist nicknamed after the subscriber. If they have a name colour in chat, it becomes the colonist's favourite colour and their starting clothes are dyed in it.
+
+Gift several subs at once and you choose the reward, for example a supply crate (an orbital trader's stock, delivered by drop pod) or one colonist per sub. Reward tiers are configurable. Build a Twitch spawn point (Architect, Misc) to choose where rewards arrive.
+
+MASS SPAWN
+Enable dev mode, open the debug actions menu, and under "Pawns" choose "Mass spawn colonists...". Enter how many you want and an optional nickname, then click on the map where they should appear. Tick "Add a number" to number them (Grunt1, Grunt2, ...); numbering continues from your colony's highest existing number. You can also set how they respond when attacked and allow self-tending for the whole batch.
+
+Large batches (a few hundred colonists) can freeze the game for a few seconds while they're generated. This is normal.
+
+Based on Mass Colonists with Rename by Maz. Replaces it and Mass Colonists; don't load them together.
+
+No Harmony required. Safe to add to existing saves. Removing it from a save logs a one-time warning and deletes any placed Twitch spawn points.</description>
+</ModMetaData>
