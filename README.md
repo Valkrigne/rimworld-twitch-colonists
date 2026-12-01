@@ -1,21 +1,5 @@
 # Twitch Colonists
 
-A RimWorld mod: spawn any number of baseliner colonists at once, all with the nickname you choose, and reward Twitch subs with colonists and supplies.
-
-Forked from [mazza-rc/rimworld-mass-colonists-with-rename](https://github.com/mazza-rc/rimworld-mass-colonists-with-rename), which provides the mass spawn dialog. This fork adds the Twitch rewards and the spawn point.
-
-Enable dev mode, open the debug actions menu, and under **Pawns** choose **Mass spawn colonists...**. Pick:
-
-- **How many** (1–500)
-- **Nickname** (optional), with an option to number them: Grunt1, Grunt2, ... Numbering continues from your colony's highest existing number.
-- **When attacked**: leave default, attack, flee or ignore
-- **Allow self-tending** (applied to colonists who can do doctor work)
-- **Arrive by drop pod** (up to 50 colonists; larger batches always appear directly)
-
-Then click on the map where they should appear.
-
-## Twitch sub rewards
-
 Subs on your Twitch channel can bring in colonists and supplies. In **Options → Mod settings → Twitch Colonists**, tick **Connect to Twitch chat** and enter your channel name. The connection is anonymous and read-only: no login or token needed. The status line shows whether it's connected. In game, while the connection is enabled, a line under the date and season shows the channel in green when connected, yellow while connecting and red when it's down; hover it for details. If an established connection drops, you get a red letter (subs made while it's down aren't rewarded); it reconnects by itself and a message tells you when it's back.
 
 Each sub is worth points by tier: Tier 1 and Prime are worth 1, Tier 2 is worth 2, Tier 3 is worth 5. Continuing a gifted sub counts as 1. Rewards are set as tiers ("every N points given at once earn one X"). The default:
@@ -41,24 +25,6 @@ To test without Twitch, use dev mode's debug action **Pawns → Simulate Twitch 
 - Requires [Harmony](https://steamcommunity.com/sharedfiles/filedetails/?id=2009463077) (used for the status line under the date); safe to add to existing saves. Removing it from a save logs a one-time warning and deletes any placed Twitch spawn points
 - Works alongside [Mass Rename](https://github.com/mazza-rc/rimworld-mass-rename)
 - Original mod on the Steam Workshop: https://steamcommunity.com/sharedfiles/filedetails/?id=3848562800
-
-## Installing from GitHub
-
-Download or clone this repo into your RimWorld `Mods` folder. The compiled DLL is included, so no build is needed.
-
-## Building
-
-Targets .NET Framework 4.7.2 and references the game's own assemblies, plus Harmony from NuGet (compile-time only; the Harmony mod provides it in game). From `Source/`:
-
-```
-dotnet build -c Release -p:RimWorldManaged=<RimWorld>/RimWorldLinux_Data/Managed
-```
-
-Use `RimWorldWin64_Data/Managed` on Windows or `RimWorldMac.app/Contents/Resources/Data/Managed` on macOS. The DLL is written to `1.6/Assemblies/`, which `loadFolders.xml` loads for both 1.6 and 1.7.
-
-## Forking
-
-Delete `About/PublishedFileId.txt` and change `packageId` in `About/About.xml` before uploading your own version to the Steam Workshop; otherwise the upload will try to update the original item.
 
 ## License
 
