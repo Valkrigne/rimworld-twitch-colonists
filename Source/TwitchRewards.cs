@@ -40,6 +40,9 @@ namespace TwitchColonists
         public string channel = "";
         public bool pauseOnChoice = true;
         public bool armColonists = true;
+        public int pointsPerSub = 1;
+        public bool bitsEnabled = true;
+        public int bitsPerPoint = 500;
         public List<RewardTier> tiers = DefaultTiers();
 
         public static List<RewardTier> DefaultTiers() => new List<RewardTier>
@@ -54,6 +57,9 @@ namespace TwitchColonists
             Scribe_Values.Look(ref channel, "channel", "");
             Scribe_Values.Look(ref pauseOnChoice, "pauseOnChoice", true);
             Scribe_Values.Look(ref armColonists, "armColonists", true);
+            Scribe_Values.Look(ref pointsPerSub, "pointsPerSub", 1);
+            Scribe_Values.Look(ref bitsEnabled, "bitsEnabled", true);
+            Scribe_Values.Look(ref bitsPerPoint, "bitsPerPoint", 500);
             Scribe_Collections.Look(ref tiers, "tiers", LookMode.Deep);
         }
     }
@@ -63,6 +69,8 @@ namespace TwitchColonists
         public static TwitchRewardsSettings Settings;
 
         private List<string> subsBuffers;
+        private string bitsBuffer;
+        private string pointsPerSubBuffer;
 
         public TwitchRewardsMod(ModContentPack content) : base(content)
         {
@@ -117,6 +125,13 @@ namespace TwitchColonists
             list.CheckboxLabeled("TwitchColonists_Twitch_ArmColonists".Translate(), ref Settings.armColonists,
                 "TwitchColonists_Twitch_ArmColonistsTip".Translate());
 
+            NumericRow(list, "TwitchColonists_Twitch_PointsPerSub".Translate(), ref Settings.pointsPerSub, ref pointsPerSubBuffer, 1, 1000,
+                "TwitchColonists_Twitch_PointsPerSubTip".Translate());
+            list.CheckboxLabeled("TwitchColonists_Twitch_BitsEnabled".Translate(), ref Settings.bitsEnabled,
+                "TwitchColonists_Twitch_BitsEnabledTip".Translate());
+            if (Settings.bitsEnabled)
+                NumericRow(list, "TwitchColonists_Twitch_BitsPerPoint".Translate(), ref Settings.bitsPerPoint, ref bitsBuffer, 1, 1000000);
+
             list.GapLine();
             list.Label("TwitchColonists_Twitch_TiersHeader".Translate());
 
@@ -166,6 +181,19 @@ namespace TwitchColonists
             }
 
             list.End();
+        }
+
+        private static void NumericRow(Listing_Standard list, string label, ref int value, ref string buffer, int min, int max, string tooltip = null)
+        {
+            Rect row = list.GetRect(30f);
+            Rect labelRect = new Rect(row.x, row.y, 200f, row.height);
+            Text.Anchor = TextAnchor.MiddleLeft;
+            Widgets.Label(labelRect, label);
+            Text.Anchor = TextAnchor.UpperLeft;
+            if (tooltip != null)
+                TooltipHandler.TipRegion(labelRect, tooltip);
+            Widgets.TextFieldNumeric(new Rect(row.x + 210f, row.y, 100f, row.height), ref value, ref buffer, min, max);
+            list.Gap(4f);
         }
 
         private static string KindLabel(RewardKind kind) => ("TwitchColonists_Twitch_Kind" + kind).Translate();
@@ -240,13 +268,17 @@ namespace TwitchColonists
 
         public static void ProcessNotices()
         {
+            grouper.bitsPerPoint = TwitchRewardsMod.Settings.bitsPerPoint;
+            grouper.pointsPerSub = TwitchRewardsMod.Settings.pointsPerSub;
             while (TwitchChatClient.Notices.TryDequeue(out SubNotice notice))
             {
+                if (notice.kind == SubNoticeKind.Cheer && !TwitchRewardsMod.Settings.bitsEnabled)
+                    continue; // bits switched off: not rewarded, not banked
                 grouper.Add(notice, ready);
                 // Every cheer is logged with what's banked afterwards, including ones too small to reward yet.
                 if (notice.kind == SubNoticeKind.Cheer)
                     TwitchEventLog.Write("TwitchColonists_Twitch_LogCheer".Translate(notice.name, notice.bits,
-                        grouper.BankedBits(notice.login), SubNoticeParser.BitsPerPoint));
+                        grouper.BankedBits(notice.login), grouper.bitsPerPoint));
             }
             grouper.Flush(System.DateTime.UtcNow, ready);
             foreach (SubEvent ev in ready)
@@ -499,7 +531,7 @@ namespace TwitchColonists
             TwitchChatClient.Notices.Enqueue(new SubNotice
             {
                 kind = kind, count = count, anonymous = anonymous, receivedUtc = System.DateTime.UtcNow,
-                pointsPerSub = SubNoticeParser.PointsPerSub(plan),
+                tierMultiplier = SubNoticeParser.TierMultiplier(plan),
                 login = anonymous ? "ananonymousgifter" : "testgifter",
                 color = anonymous ? "" : "#9146FF",
                 name = anonymous ? "AnAnonymousGifter" : "TestGifter",

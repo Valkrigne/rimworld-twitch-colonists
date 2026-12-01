@@ -24,7 +24,12 @@
   <TwitchColonists_Twitch_PauseOnChoice>Pause the game while choosing a reward</TwitchColonists_Twitch_PauseOnChoice>
   <TwitchColonists_Twitch_ArmColonists>Twitch colonists arrive armed</TwitchColonists_Twitch_ArmColonists>
   <TwitchColonists_Twitch_ArmColonistsTip>Twitch colonists get gear that fits the colony: research decides how advanced it can be (tribal, industrial or spacer), and it's matched to what your colonists already wear and carry. With this on they also get a weapon (except colonists incapable of violence).</TwitchColonists_Twitch_ArmColonistsTip>
-  <TwitchColonists_Twitch_TiersHeader>Rewards, in points: Tier 1 and Prime subs are worth 1, Tier 2 worth 2, Tier 3 worth 5, and every 500 bits a viewer cheers is worth 1 (their cheers add up until the game closes). Points from subs given at once are split into the largest rewards that fit, the rest into smaller ones. If more than one tier fits, you choose.</TwitchColonists_Twitch_TiersHeader>
+  <TwitchColonists_Twitch_PointsPerSub>Points per sub</TwitchColonists_Twitch_PointsPerSub>
+  <TwitchColonists_Twitch_PointsPerSubTip>Points for a Tier 1 or Prime sub (including each gifted sub). Tier 2 subs are worth twice this, Tier 3 subs five times.</TwitchColonists_Twitch_PointsPerSubTip>
+  <TwitchColonists_Twitch_BitsEnabled>Bits count toward rewards</TwitchColonists_Twitch_BitsEnabled>
+  <TwitchColonists_Twitch_BitsEnabledTip>Cheered bits earn reward points like subs. Each viewer's cheers add up (until the game closes), and every full "bits per point" becomes a point; the rest carries over. When off, cheers are ignored.</TwitchColonists_Twitch_BitsEnabledTip>
+  <TwitchColonists_Twitch_BitsPerPoint>Bits per point</TwitchColonists_Twitch_BitsPerPoint>
+  <TwitchColonists_Twitch_TiersHeader>Rewards, in points: subs and bits are worth points as set above. Points from subs given at once are split into the largest rewards that fit, the rest into smaller ones. If more than one tier fits, you choose.</TwitchColonists_Twitch_TiersHeader>
   <TwitchColonists_Twitch_Subs>Points</TwitchColonists_Twitch_Subs>
   <TwitchColonists_Twitch_KindPawn>Colonist named after the subscriber</TwitchColonists_Twitch_KindPawn>
   <TwitchColonists_Twitch_KindSupplyCrate>Supply crate (trader stock)</TwitchColonists_Twitch_KindSupplyCrate>

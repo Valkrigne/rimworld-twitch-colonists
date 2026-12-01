@@ -14,7 +14,7 @@ namespace TwitchColonists
         public string name;
         public int count;  // subs
         public int bits;   // bits cheered (a cheer event has no subs)
-        public int points; // reward value: subs weighted by tier, or bits / SubNoticeParser.BitsPerPoint
+        public int points; // reward value: subs x tier multiplier x GiftGrouper.pointsPerSub, or bits / GiftGrouper.bitsPerPoint
         public bool anonymous;
         public string color; // chat name color as "#RRGGBB", or empty if the user never set one
     }
@@ -32,7 +32,7 @@ namespace TwitchColonists
         public string login;
         public string name;
         public int count; // BulkGift only
-        public int pointsPerSub; // from the sub tier: 1, 2 or 5
+        public int tierMultiplier; // from the sub tier: 1, 2 or 5 (times the "points per sub" setting)
         public int bits;         // Cheer only
         public bool anonymous;
         public string color;
@@ -204,10 +204,8 @@ namespace TwitchColonists
         /// <summary>The login Twitch uses for anonymous cheers.</summary>
         private const string AnonymousCheererLogin = "ananonymouscheerer";
 
-        /// <summary>Bits per reward point. Cheers add up per cheerer (see <see cref="GiftGrouper"/>); the remainder carries over.</summary>
-        public const int BitsPerPoint = 500;
-        /// <summary>Reward value of one sub by plan: Tier 2 counts as 2, Tier 3 as 5; Tier 1, Prime and unknown as 1.</summary>
-        public static int PointsPerSub(string subPlan)
+        /// <summary>Fixed multiplier by sub plan: Tier 2 counts double, Tier 3 five times; Tier 1, Prime and unknown once.</summary>
+        public static int TierMultiplier(string subPlan)
         {
             switch (subPlan)
             {
@@ -249,7 +247,7 @@ namespace TwitchColonists
                 anonymous = login == AnonymousGifterLogin,
                 color = Tag(tags, "color"),
                 // Absent on giftpaidupgrade/anongiftpaidupgrade (continuing a gift), which count as 1.
-                pointsPerSub = PointsPerSub(Tag(tags, "msg-param-sub-plan")),
+                tierMultiplier = TierMultiplier(Tag(tags, "msg-param-sub-plan")),
             };
             if (cheer)
             {
@@ -355,27 +353,36 @@ namespace TwitchColonists
         /// </summary>
         private readonly Dictionary<string, int> bankedBits = new Dictionary<string, int>();
 
+        /// <summary>Bits per reward point; set from the mod settings. Banked bits stay as bits if it changes.</summary>
+        public int bitsPerPoint = 500;
+
+        /// <summary>Points for one Tier 1 / Prime sub; set from the mod settings. Tiers 2 and 3 multiply it.</summary>
+        public int pointsPerSub = 1;
+
+        private int SubPoints(SubNotice notice) => notice.tierMultiplier * Math.Max(1, pointsPerSub);
+
         public int BankedBits(string login) =>
             bankedBits.TryGetValue((login ?? "").ToLowerInvariant(), out int bits) ? bits : 0;
         public void Add(SubNotice notice, List<SubEvent> output)
         {
             if (notice.kind == SubNoticeKind.Sub)
             {
-                output.Add(new SubEvent { name = notice.name, count = 1, points = notice.pointsPerSub, color = notice.color });
+                output.Add(new SubEvent { name = notice.name, count = 1, points = SubPoints(notice), color = notice.color });
                 return;
             }
             if (notice.kind == SubNoticeKind.Cheer)
             {
-                // Bank the bits per cheerer; every full BitsPerPoint becomes a point, the rest stays banked.
+                // Bank the bits per cheerer; every full bitsPerPoint becomes a point, the rest stays banked.
+                int rate = Math.Max(1, bitsPerPoint);
                 string key = notice.login.ToLowerInvariant();
                 bankedBits.TryGetValue(key, out int total);
                 total += notice.bits;
-                int points = total / SubNoticeParser.BitsPerPoint;
-                bankedBits[key] = total - points * SubNoticeParser.BitsPerPoint;
+                int points = total / rate;
+                bankedBits[key] = total - points * rate;
                 if (points > 0)
                     output.Add(new SubEvent
                     {
-                        name = notice.name, bits = points * SubNoticeParser.BitsPerPoint, points = points,
+                        name = notice.name, bits = points * rate, points = points,
                         anonymous = notice.anonymous, color = notice.color,
                     });
                 return;
@@ -396,12 +403,12 @@ namespace TwitchColonists
             if (notice.kind == SubNoticeKind.BulkGift)
             {
                 burst.announced += notice.count;
-                burst.announcedPoints += notice.count * notice.pointsPerSub;
+                burst.announcedPoints += notice.count * SubPoints(notice);
             }
             else
             {
                 burst.gifts++;
-                burst.giftPoints += notice.pointsPerSub;
+                burst.giftPoints += SubPoints(notice);
             }
             if (notice.receivedUtc > burst.lastUtc)
                 burst.lastUtc = notice.receivedUtc;
