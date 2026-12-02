@@ -3,3 +3,4 @@ Source/bin/
 *.user
 .vs/
 .idea/
+Source/RimWorldPath.props

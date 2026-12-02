@@ -1,0 +1,44 @@
+Your Twitch chat can now send colonists to your colony. When someone subs, a colonist named after them drops in. Gift a bunch of subs and you get to pick between a supply drop or a whole squad of them.
+
+No Twitch login or token needed. Put your channel name in the mod settings and it connects to chat read-only.
+
+[h2]How it works[/h2]
+Subs and bits are turned into points, and points buy rewards.
+[list]
+[*]A Tier 1 or Prime sub is worth 1 point by default (adjustable). Tier 2 counts double, Tier 3 five times.
+[*]Bits count too: 500 bits per point by default (adjustable, or turn bits off). Each viewer's cheers add up, so a few small cheers still get there.
+[*]Gift subs are grouped together. Someone gifting 10 subs counts as one gift of 10, not ten separate rewards.
+[/list]
+
+Rewards are set up as tiers in the settings. Out of the box, 1 point gets you a colonist and 5 points gets a supply crate (a random trader's stock, dropped in by pod). When more than one tier fits, a popup asks you which you want: 7 points could be a crate plus 2 colonists, or 7 colonists. If several gifts land at once, the popups queue up instead of replacing each other. You can turn off the game pausing while you decide, and dismissing one takes a 3 second hold so you don't throw a reward away by accident.
+
+[h2]The colonists[/h2]
+[list]
+[*]Named after the person who subbed or gifted. Repeat subscribers get numbered (Alice, Alice2, Alice3...) so names never clash, even months apart.
+[*]If they have a name colour in chat, it becomes the colonist's favourite colour and their clothes get dyed to match.
+[*]Their gear fits your colony. Research decides how advanced it can be (tribal, industrial or spacer), and it's matched to what your current colonists are wearing and carrying. There's a slider if you want them better or worse equipped, or you can switch this off and they'll arrive with basic starting clothes.
+[*]Baseliners only, or any xenotype (baseliners most common, highmates and sanguophages rare).
+[*]Anonymous gifters get colonists with normal random names.
+[/list]
+
+Build a Twitch Spawn Point (Architect > Misc) to choose where everything lands. Without one, rewards come down at your usual drop spot.
+
+[h2]Keeping an eye on it[/h2]
+[list]
+[*]A status line under the date shows whether chat is connected (green), connecting (yellow) or down (red).
+[*]If the connection drops you get a red letter, and a message when it's back. It reconnects by itself.
+[*]Everything is written to an event log you can open from the mod settings. If a reward got missed or dismissed by mistake, you can re-trigger it or bring the choice back up from there.
+[/list]
+
+[h2]Mass spawn (dev mode)[/h2]
+The original Mass Colonists tool is still here. In dev mode, open Debug actions > Pawns > Mass spawn colonists... to drop in any number of colonists with a shared nickname, numbered if you like, with options for fight/flee, self-tend and drop pods. There's also a Simulate Twitch subs... action so you can test rewards without going live.
+
+[h2]Details[/h2]
+[list]
+[*]RimWorld 1.6 and 1.7
+[*]Requires Harmony
+[*]Safe to add to an existing save. If you remove it later you'll get a one-time warning in the log and any Twitch spawn points are deleted.
+[*]Replaces Mass Colonists and Mass Colonists with Rename, so don't run them together.
+[/list]
+
+Built on Mass Colonists with Rename by Maz, who made the mass spawn tool this started from.

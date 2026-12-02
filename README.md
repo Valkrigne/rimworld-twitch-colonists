@@ -27,6 +27,16 @@ To test without Twitch, use dev mode's debug action **Pawns → Simulate Twitch 
 - Works alongside [Mass Rename](https://github.com/mazza-rc/rimworld-mass-rename)
 - Original mod on the Steam Workshop: https://steamcommunity.com/sharedfiles/filedetails/?id=3848562800
 
+## Building
+
+Targets .NET Framework 4.7.2 and references RimWorld's own DLLs (Harmony comes from NuGet). Tell the build where your RimWorld `Managed` folder is, in one of these ways:
+
+1. Copy `Source/RimWorldPath.props.example` to `Source/RimWorldPath.props` and set the path in it. That file isn't committed, so each machine keeps its own.
+2. Set the `RIMWORLD_MANAGED` environment variable, or pass `-p:RimWorldManaged=<path>` to `dotnet build`.
+3. Do nothing, if RimWorld is in the default Steam location on Windows, Linux or macOS.
+
+Then run `dotnet build -c Release` from `Source/`. The DLL is written to `1.6/Assemblies/`.
+
 ## License
 
 MIT, see [LICENSE](LICENSE).
