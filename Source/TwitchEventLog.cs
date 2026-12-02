@@ -138,7 +138,7 @@ namespace TwitchColonists
         }
     }
 
-    /// <summary>Shows the event log, newest first, with a re-trigger button on each sub event.</summary>
+    /// <summary>Shows the event log, newest first: Re-trigger on each received event, Re-prompt on each reward choice.</summary>
     public class Dialog_TwitchEventLog : Window
     {
         private const int MaxEntries = 500;

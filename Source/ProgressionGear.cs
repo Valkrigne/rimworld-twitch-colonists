@@ -35,13 +35,17 @@ namespace TwitchColonists
             "Empire_Fighter_Trooper", "Empire_Fighter_Janissary", "Empire_Fighter_Cataphract",
         }).ToArray();
 
-        /// <summary>The gear kind for the next reward, or null to keep the colonist's own generated gear.</summary>
-        public static PawnKindDef PickGearKind(bool weapons)
+        /// <summary>
+        /// The gear kind for the next reward, or null to keep the colonist's own generated gear.
+        /// <paramref name="valueFactor"/> scales the target (the colonists' median gear value): below 1
+        /// aims for cheaper gear, above 1 for better. Research still caps how advanced it can get.
+        /// </summary>
+        public static PawnKindDef PickGearKind(bool weapons, float valueFactor = 1f)
         {
             List<PawnKindDef> ladder = Ladder(ResearchCeiling());
             if (ladder.Count == 0)
                 return null;
-            float target = MedianColonistGearValue(weapons);
+            float target = MedianColonistGearValue(weapons) * valueFactor;
             return ladder.MinBy(kind => Math.Abs(Budget(kind, weapons) - target));
         }
 

@@ -9,7 +9,7 @@ Each sub is worth points by tier: Tier 1 and Prime are worth the **Points per su
 
 When several tiers fit, a popup lets you choose. With the defaults, a gift of 5 Tier 1 subs (or one Tier 3 sub) offers "1 supply crate" or "5 colonists"; 7 points offer "1 supply crate + 2 colonists" or "7 colonists". Colonists are nicknamed after the subscriber or gifter. A single colonist gets the plain name (Alice) if no colonist has it yet; otherwise colonists are numbered after the highest existing one (Alice2, Alice3, ...), so someone who subs again months later still gets a unique colonist. Matching ignores upper/lower case. Colonists from anonymous gifts keep their normal generated names. The popup and the delivery message show both the subs and the points, e.g. "3 subs, worth 6 points". The popup pauses the game unless you turn that off in the settings. To skip a reward, hold the popup's dismiss button for 3 seconds.
 
-Twitch colonists arrive with gear that fits the colony. Research sets the ceiling (tribal, industrial, or spacer gear once you've researched spacer tech), and within that the gear is matched to the median of what your colonists already wear and carry. Colony wealth isn't used. They also get a weapon unless you turn off **Twitch colonists arrive armed** in the settings; colonists incapable of violence never do.
+Twitch colonists arrive with gear that fits the colony (turn off **Fit Twitch colonists' gear to the colony** in the settings for the basic gear any new colonist gets, unarmed). Research sets the ceiling (tribal, industrial, or spacer gear once you've researched spacer tech), and within that the gear is matched to the median of what your colonists already wear and carry. Colony wealth isn't used. The **gear value** slider in the settings (25%–300%, default 100%) aims higher or lower than your colonists' gear. They also get a weapon unless you turn off **Twitch colonists arrive armed** in the settings; colonists incapable of violence never do.
 
 If the subscriber or gifter has a name colour set in chat, it's matched to the closest game colour. That becomes their colonists' favourite colour (with Ideology) and their starting clothes are dyed in it.
 
@@ -21,6 +21,7 @@ Every reward popup, delivery, dismissal and connection warning is also written w
 
 To test without Twitch, use dev mode's debug action **Pawns → Simulate Twitch subs...**.
 
+- **Colonist xenotypes** (mod settings): **Only baseliners** (default) or **Any xenotype**, a random xenotype per colonist (baseliners most common, highmates and sanguophages rare). Applies to Twitch rewards and the mass spawn dialog; needs Biotech for anything but baseliners
 - Supports RimWorld 1.6 and 1.7
 - Requires [Harmony](https://steamcommunity.com/sharedfiles/filedetails/?id=2009463077) (used for the status line under the date); safe to add to existing saves. Removing it from a save logs a one-time warning and deletes any placed Twitch spawn points
 - Works alongside [Mass Rename](https://github.com/mazza-rc/rimworld-mass-rename)

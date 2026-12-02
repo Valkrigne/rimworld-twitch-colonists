@@ -17,7 +17,7 @@ namespace TwitchColonists
     {
         public const float LineHeight = 22f;
 
-        // Positional (__0, __2) so this doesn't depend on the game's parameter names:
+        // Positional (__0, __1, __2) so this doesn't depend on the game's parameter names:
         // DoDate(float leftX, float width, ref float curBaseY).
         public static void Prefix(float __0, float __1, ref float __2)
         {

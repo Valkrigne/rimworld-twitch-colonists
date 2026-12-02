@@ -13,7 +13,7 @@ namespace TwitchColonists
         SupplyCrate,
     }
 
-    /// <summary>"Every <see cref="subs"/> subs given at once earn one <see cref="kind"/>."</summary>
+    /// <summary>"Every <see cref="subs"/> points given at once earn one <see cref="kind"/>." (The field keeps its old name for saved settings.)</summary>
     public class RewardTier : IExposable
     {
         public int subs = 1;
@@ -39,7 +39,10 @@ namespace TwitchColonists
         public bool enabled;
         public string channel = "";
         public bool pauseOnChoice = true;
+        public bool anyXenotype;
+        public bool fitGear = true;
         public bool armColonists = true;
+        public float gearValueFactor = 1f;
         public int pointsPerSub = 1;
         public bool bitsEnabled = true;
         public int bitsPerPoint = 500;
@@ -56,7 +59,10 @@ namespace TwitchColonists
             Scribe_Values.Look(ref enabled, "enabled");
             Scribe_Values.Look(ref channel, "channel", "");
             Scribe_Values.Look(ref pauseOnChoice, "pauseOnChoice", true);
+            Scribe_Values.Look(ref anyXenotype, "anyXenotype");
+            Scribe_Values.Look(ref fitGear, "fitGear", true);
             Scribe_Values.Look(ref armColonists, "armColonists", true);
+            Scribe_Values.Look(ref gearValueFactor, "gearValueFactor", 1f);
             Scribe_Values.Look(ref pointsPerSub, "pointsPerSub", 1);
             Scribe_Values.Look(ref bitsEnabled, "bitsEnabled", true);
             Scribe_Values.Look(ref bitsPerPoint, "bitsPerPoint", 500);
@@ -122,8 +128,30 @@ namespace TwitchColonists
             if (list.ButtonText("TwitchColonists_Twitch_ViewLog".Translate()))
                 Find.WindowStack.Add(new Dialog_TwitchEventLog());
             list.CheckboxLabeled("TwitchColonists_Twitch_PauseOnChoice".Translate(), ref Settings.pauseOnChoice);
-            list.CheckboxLabeled("TwitchColonists_Twitch_ArmColonists".Translate(), ref Settings.armColonists,
-                "TwitchColonists_Twitch_ArmColonistsTip".Translate());
+            // Applies to every spawned colonist: Twitch rewards and the mass spawn dialog.
+            Rect xenoRow = list.GetRect(30f);
+            Text.Anchor = TextAnchor.MiddleLeft;
+            Widgets.Label(new Rect(xenoRow.x, xenoRow.y, 200f, xenoRow.height), "TwitchColonists_Xenotypes".Translate());
+            Text.Anchor = TextAnchor.UpperLeft;
+            if (Widgets.ButtonText(new Rect(xenoRow.x + 210f, xenoRow.y, 200f, xenoRow.height), Dialog_SpawnColonists.XenotypeLabel(Settings.anyXenotype)))
+                Find.WindowStack.Add(new FloatMenu(new List<FloatMenuOption>
+                {
+                    new FloatMenuOption(Dialog_SpawnColonists.XenotypeLabel(false), () => Settings.anyXenotype = false),
+                    new FloatMenuOption(Dialog_SpawnColonists.XenotypeLabel(true), () => Settings.anyXenotype = true),
+                }));
+            list.Gap(4f);
+
+            list.CheckboxLabeled("TwitchColonists_Twitch_FitGear".Translate(), ref Settings.fitGear,
+                "TwitchColonists_Twitch_FitGearTip".Translate());
+            if (Settings.fitGear) // both only apply to fitted gear (it's also what hands out weapons)
+            {
+                list.CheckboxLabeled("TwitchColonists_Twitch_ArmColonists".Translate(), ref Settings.armColonists,
+                    "TwitchColonists_Twitch_ArmColonistsTip".Translate());
+                Rect gearLabel = list.Label("TwitchColonists_Twitch_GearValue".Translate(Settings.gearValueFactor.ToStringPercent()));
+                TooltipHandler.TipRegion(gearLabel, "TwitchColonists_Twitch_GearValueTip".Translate());
+                // 25%..300% in 5% steps; 100% = match the colonists' gear.
+                Settings.gearValueFactor = Mathf.Round(list.Slider(Settings.gearValueFactor, MinGearValue, MaxGearValue) * 20f) / 20f;
+            }
 
             NumericRow(list, "TwitchColonists_Twitch_PointsPerSub".Translate(), ref Settings.pointsPerSub, ref pointsPerSubBuffer, 1, 1000,
                 "TwitchColonists_Twitch_PointsPerSubTip".Translate());
@@ -183,6 +211,8 @@ namespace TwitchColonists
             list.End();
         }
 
+        private const float MinGearValue = 0.25f, MaxGearValue = 3f;
+
         private static void NumericRow(Listing_Standard list, string label, ref int value, ref string buffer, int min, int max, string tooltip = null)
         {
             Rect row = list.GetRect(30f);
@@ -231,7 +261,6 @@ namespace TwitchColonists
         private static readonly GiftGrouper grouper = new GiftGrouper();
         private static readonly List<SubEvent> ready = new List<SubEvent>();
 
-        /// <summary>Groups received notices into sub events and handles those that are ready.</summary>
         private static int seenDrops, seenConnects;
         private static bool warnedDrop;
 
@@ -260,7 +289,7 @@ namespace TwitchColonists
             }
         }
 
-
+        /// <summary>Logs a message to the event log and shows it in game.</summary>
         public static void Notify(string text, MessageTypeDef type, LookTargets targets = null, bool historical = true)
         {
             TwitchEventLog.Write(text);
@@ -270,6 +299,7 @@ namespace TwitchColonists
                 Messages.Message(text, type, historical);
         }
 
+        /// <summary>Groups received notices into sub events and handles those that are ready.</summary>
         public static void ProcessNotices()
         {
             grouper.bitsPerPoint = TwitchRewardsMod.Settings.bitsPerPoint;
@@ -457,26 +487,29 @@ namespace TwitchColonists
         /// </summary>
         private static void SpawnPawns(SubEvent ev, int count, IntVec3 cell, Map map)
         {
-            bool armed = TwitchRewardsMod.Settings.armColonists;
+            TwitchRewardsSettings settings = TwitchRewardsMod.Settings;
+            bool armed = settings.fitGear && settings.armColonists;
             string nick = "";
             bool numbered = false;
             if (!ev.anonymous)
             {
-                // One base for the lookup and the nickname, with room for a number (like the dialog), so
-                // a long name's plain and numbered colonists share it: LongTwitchNa, LongTwitchNa2, ...
+                // The lookup uses a fixed base (room for a 4-digit number, like the dialog) so a long name's
+                // colonists are always found; the nickname itself keeps as much of the name as fits.
                 nick = Truncate(ev.name, Dialog_SpawnColonists.MaxNickLength - 4);
-                numbered = count > 1 || MassColonistsDebugActions.HighestExistingNumber(nick) > 0;
+                numbered = count > 1 || MassColonistsDebugActions.HighestExistingNumber(nick, ev.name) > 0;
             }
             MassColonistsDebugActions.Spawn(new SpawnOptions
             {
                 count = count,
                 nick = nick,
+                fullNick = ev.anonymous ? null : ev.name,
                 numbered = numbered,
                 favoriteColor = ev.anonymous ? null : MatchColor(ev.color),
                 // Picked before these colonists exist, so they don't count toward the colony's gear median.
-                gearKind = ProgressionGear.PickGearKind(armed),
+                gearKind = settings.fitGear ? ProgressionGear.PickGearKind(armed, settings.gearValueFactor) : null,
                 gearWeapons = armed,
                 dropPods = true,
+                anyXenotype = settings.anyXenotype,
             }, cell, map);
         }
 
@@ -554,7 +587,7 @@ namespace TwitchColonists
             Find.WindowStack.Add(new FloatMenu(menu));
         }
 
-        /// <summary>Through the real parser, so the 500-bit threshold is exercised too.</summary>
+        /// <summary>Through the real parser (as a chat message with a bits tag), then banked like a real cheer.</summary>
         private static void SimulateCheer(int bits, bool anonymous = false)
         {
             string login = anonymous ? "ananonymouscheerer" : "testgifter";
@@ -610,7 +643,6 @@ namespace TwitchColonists
         }
 
         public override Vector2 InitialSize => new Vector2(420f, 180f + options.Count * 40f);
-
 
         public override void DoWindowContents(Rect inRect)
         {
