@@ -40,10 +40,12 @@
   <TwitchColonists_Twitch_Subs>Points</TwitchColonists_Twitch_Subs>
   <TwitchColonists_Twitch_KindPawn>Colonist named after the subscriber</TwitchColonists_Twitch_KindPawn>
   <TwitchColonists_Twitch_KindSupplyCrate>Supply crate (trader stock)</TwitchColonists_Twitch_KindSupplyCrate>
+  <TwitchColonists_Twitch_KindRaid>Trigger random raid</TwitchColonists_Twitch_KindRaid>
   <TwitchColonists_Twitch_RemoveTier>Remove</TwitchColonists_Twitch_RemoveTier>
   <TwitchColonists_Twitch_AddTier>Add reward tier</TwitchColonists_Twitch_AddTier>
   <TwitchColonists_Twitch_OptionPawn>{0}x colonist</TwitchColonists_Twitch_OptionPawn>
   <TwitchColonists_Twitch_OptionSupplyCrate>{0}x supply crate</TwitchColonists_Twitch_OptionSupplyCrate>
+  <TwitchColonists_Twitch_OptionRaid>{0}x random raids</TwitchColonists_Twitch_OptionRaid>
   <TwitchColonists_Twitch_ChoiceTitle>{0}: {1}!</TwitchColonists_Twitch_ChoiceTitle>
   <TwitchColonists_Twitch_Worth>{0} subs, worth {1} points</TwitchColonists_Twitch_Worth>
   <TwitchColonists_Twitch_WorthOnePoint>1 sub, worth 1 point</TwitchColonists_Twitch_WorthOnePoint>

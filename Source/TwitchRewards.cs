@@ -11,6 +11,7 @@ namespace TwitchColonists
     {
         Pawn,
         SupplyCrate,
+        Raid,
     }
 
     /// <summary>"Every <see cref="subs"/> points given at once earn one <see cref="kind"/>." (The field keeps its old name for saved settings.)</summary>
@@ -186,7 +187,7 @@ namespace TwitchColonists
                 if (Widgets.ButtonText(new Rect(x, row.y, 260f, row.height), KindLabel(tier.kind)))
                 {
                     var menu = new List<FloatMenuOption>();
-                    foreach (RewardKind kind in new[] { RewardKind.Pawn, RewardKind.SupplyCrate })
+                    foreach (RewardKind kind in new[] { RewardKind.Pawn, RewardKind.SupplyCrate, RewardKind.Raid })
                         menu.Add(new FloatMenuOption(KindLabel(kind), () => tier.kind = kind));
                     Find.WindowStack.Add(new FloatMenu(menu));
                 }
@@ -445,6 +446,10 @@ namespace TwitchColonists
                         for (int i = 0; i < part.Value; i++)
                             DropSupplyCrate(cell, map);
                         break;
+                    case RewardKind.Raid:
+                        for (int i = 0; i < part.Value; i++)
+                            SpawnRaid(ev, map);
+                        break;
                 }
             }
             Notify("TwitchColonists_Twitch_Delivered".Translate(name, Worth(ev), Label(option)),
@@ -477,6 +482,15 @@ namespace TwitchColonists
             cell = DropCellFinder.TradeDropSpot(map);
             Notify("TwitchColonists_Twitch_NoSpawnPoint".Translate(), MessageTypeDefOf.CautionInput, historical: false);
             return true;
+        }
+
+        private static bool SpawnRaid(SubEvent ev, Map map)
+        {
+            IncidentParms parms = StorytellerUtility.DefaultParmsNow(IncidentCategoryDefOf.ThreatBig, map);
+
+            parms.forced = true;
+
+            return IncidentDefOf.RaidEnemy.Worker.TryExecute(parms);
         }
 
         /// <summary>
