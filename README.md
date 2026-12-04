@@ -1,6 +1,6 @@
 # Twitch Colonists
 
-Subs on your Twitch channel can bring in colonists and supplies. In **Options → Mod settings → Twitch Colonists**, tick **Connect to Twitch chat** and enter your channel name. The connection is anonymous and read-only: no login or token needed. The status line shows whether it's connected. In game, while the connection is enabled, a line under the date and season shows the channel in green when connected, yellow while connecting and red when it's down; hover it for details. If an established connection drops, you get a red letter (subs made while it's down aren't rewarded); it reconnects by itself and a message tells you when it's back.
+Subs on your Twitch channel can bring in colonists and supplies. Chat comes through the [Twitch Connector](../rimworld-twitch-connector) mod (required): in **Options → Mod settings → Twitch Connector**, tick **Connect to Twitch chat** and enter your channel name. Its **Read-only** mode is all this mod needs: no login or token. **Twitch Colonists**' own settings show the connection status. In game, Twitch Connector's line under the date and season shows the channel in green when connected, yellow while connecting and red when it's down; hover it for details. If an established connection drops, you get a red letter (subs made while it's down aren't rewarded); it reconnects by itself and a message tells you when it's back.
 
 Each sub is worth points by tier: Tier 1 and Prime are worth the **Points per sub** setting (1 by default), Tier 2 twice that and Tier 3 five times. Continuing a gifted sub counts as Tier 1. Bits count too: by default every 500 bits is worth 1 point, credited to the cheerer. In the settings, **Bits count toward rewards** turns this off and **Bits per point** changes the rate. Each viewer's cheers add up, so two 300-bit cheers make a point with 100 bits left over toward the next. The running totals are kept in memory and reset when the game closes. Anonymous cheers share one total and work like anonymous gifts. Every cheer is written to the event log with the viewer's banked total. Rewards are set as tiers ("every N points given at once earn one X"). The default:
 
@@ -23,17 +23,19 @@ To test without Twitch, use dev mode's debug action **Pawns → Simulate Twitch 
 
 - **Colonist xenotypes** (mod settings): **Only baseliners** (default) or **Any xenotype**, a random xenotype per colonist (baseliners most common, highmates and sanguophages rare). Applies to Twitch rewards and the mass spawn dialog; needs Biotech for anything but baseliners
 - Supports RimWorld 1.6 and 1.7
-- Requires [Harmony](https://steamcommunity.com/sharedfiles/filedetails/?id=2009463077) (used for the status line under the date); safe to add to existing saves. Removing it from a save logs a one-time warning and deletes any placed Twitch spawn points
+- Requires [Harmony](https://steamcommunity.com/sharedfiles/filedetails/?id=2009463077) and Twitch Connector; safe to add to existing saves. Removing it from a save logs a one-time warning and deletes any placed Twitch spawn points
 - Works alongside [Mass Rename](https://github.com/mazza-rc/rimworld-mass-rename)
 - Original mod on the Steam Workshop: https://steamcommunity.com/sharedfiles/filedetails/?id=3848562800
 
 ## Building
 
-Targets .NET Framework 4.7.2 and references RimWorld's own DLLs (Harmony comes from NuGet). Tell the build where your RimWorld `Managed` folder is, in one of these ways:
+Targets .NET Framework 4.7.2 and references RimWorld's own DLLs. Tell the build where your RimWorld `Managed` folder is, in one of these ways:
 
 1. Copy `Source/RimWorldPath.props.example` to `Source/RimWorldPath.props` and set the path in it. That file isn't committed, so each machine keeps its own.
 2. Set the `RIMWORLD_MANAGED` environment variable, or pass `-p:RimWorldManaged=<path>` to `dotnet build`.
 3. Do nothing, if RimWorld is in the default Steam location on Windows, Linux or macOS.
+
+It also references Twitch Connector's DLL: build that mod first (clone it next to this repo as `rimworld-twitch-connector`, then `dotnet build -c Release` in its `Source/`), or pass `-p:TwitchConnectorAssemblies=<its 1.6/Assemblies folder>`.
 
 Then run `dotnet build -c Release` from `Source/`. The DLL is written to `1.6/Assemblies/`.
 

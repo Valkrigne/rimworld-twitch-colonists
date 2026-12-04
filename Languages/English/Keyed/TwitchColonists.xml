@@ -20,10 +20,8 @@
   <TwitchColonists_Spawned>{0} colonists have arrived.</TwitchColonists_Spawned>
   <TwitchColonists_NoRoom>Could not find room for {0} of the colonists.</TwitchColonists_NoRoom>
   <TwitchColonists_Twitch_SettingsCategory>Twitch Colonists</TwitchColonists_Twitch_SettingsCategory>
-  <TwitchColonists_Twitch_Enabled>Connect to Twitch chat</TwitchColonists_Twitch_Enabled>
-  <TwitchColonists_Twitch_Channel>Channel name</TwitchColonists_Twitch_Channel>
-  <TwitchColonists_Twitch_Status>Status: {0}</TwitchColonists_Twitch_Status>
-  <TwitchColonists_Twitch_Reconnect>Apply / reconnect</TwitchColonists_Twitch_Reconnect>
+  <TwitchColonists_Twitch_Status>Twitch: {0}</TwitchColonists_Twitch_Status>
+  <TwitchColonists_Twitch_ConnectionHint>The channel and connection are set in the Twitch Connector mod settings. Read-only mode is enough: no login needed.</TwitchColonists_Twitch_ConnectionHint>
   <TwitchColonists_Twitch_PauseOnChoice>Pause the game while choosing a reward</TwitchColonists_Twitch_PauseOnChoice>
   <TwitchColonists_Twitch_FitGear>Fit Twitch colonists' gear to the colony</TwitchColonists_Twitch_FitGear>
   <TwitchColonists_Twitch_FitGearTip>Twitch colonists get gear that fits the colony: research decides how advanced it can be (tribal, industrial or spacer), and it's matched to what your colonists already wear and carry. When off, they arrive with the basic clothes any new colonist gets, and no weapon.</TwitchColonists_Twitch_FitGearTip>
@@ -75,6 +73,4 @@
   <TwitchColonists_Twitch_RepromptNoOptions>No reward tier fits {0} ({1}) with the current settings, so there's nothing to choose.</TwitchColonists_Twitch_RepromptNoOptions>
   <TwitchColonists_Twitch_LogRetriggerNeedsGame>Load a colony to re-trigger events.</TwitchColonists_Twitch_LogRetriggerNeedsGame>
   <TwitchColonists_Twitch_NoMap>Could not deliver the Twitch reward from {0}: no colony map.</TwitchColonists_Twitch_NoMap>
-  <TwitchColonists_Twitch_Readout>● Twitch: #{0}</TwitchColonists_Twitch_Readout>
-  <TwitchColonists_Twitch_ReadoutNoChannel>● Twitch: no channel</TwitchColonists_Twitch_ReadoutNoChannel>
 </LanguageData>

@@ -1,6 +1,6 @@
 Your Twitch chat can now send colonists to your colony. When someone subs, a colonist named after them drops in. Gift a bunch of subs and you get to pick between a supply drop or a whole squad of them.
 
-No Twitch login or token needed. Put your channel name in the mod settings and it connects to chat read-only.
+No Twitch login or token needed. It connects through the [b]Twitch Connector[/b] mod: put your channel name in its settings, and its read-only mode is all it takes.
 
 [h2]How it works[/h2]
 Subs and bits are turned into points, and points buy rewards.
@@ -36,7 +36,7 @@ The original Mass Colonists tool is still here. In dev mode, open Debug actions 
 [h2]Details[/h2]
 [list]
 [*]RimWorld 1.6 and 1.7
-[*]Requires Harmony
+[*]Requires Harmony and Twitch Connector
 [*]Safe to add to an existing save. If you remove it later you'll get a one-time warning in the log and any Twitch spawn points are deleted.
 [*]Replaces Mass Colonists and Mass Colonists with Rename, so don't run them together.
 [/list]

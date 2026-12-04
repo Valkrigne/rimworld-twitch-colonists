@@ -25,13 +25,22 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
-    <PackageReference Include="Lib.Harmony" Version="2.3.3" ExcludeAssets="runtime" PrivateAssets="all" />
     <Reference Include="Assembly-CSharp"><HintPath>$(RimWorldManaged)/Assembly-CSharp.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="UnityEngine.CoreModule"><HintPath>$(RimWorldManaged)/UnityEngine.CoreModule.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="UnityEngine.IMGUIModule"><HintPath>$(RimWorldManaged)/UnityEngine.IMGUIModule.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="UnityEngine.TextRenderingModule"><HintPath>$(RimWorldManaged)/UnityEngine.TextRenderingModule.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="UnityEngine.InputLegacyModule"><HintPath>$(RimWorldManaged)/UnityEngine.InputLegacyModule.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="TwitchConnector"><HintPath>$(TwitchConnectorAssemblies)/TwitchConnector.dll</HintPath><Private>false</Private></Reference>
   </ItemGroup>
+
+  <!-- Twitch Connector's built DLL (a separate mod); override with -p:TwitchConnectorAssemblies=<path>. -->
+  <PropertyGroup>
+    <TwitchConnectorAssemblies Condition="'$(TwitchConnectorAssemblies)' == ''">$(MSBuildThisFileDirectory)../../rimworld-twitch-connector/1.6/Assemblies</TwitchConnectorAssemblies>
+  </PropertyGroup>
+  <Target Name="CheckTwitchConnector" BeforeTargets="ResolveAssemblyReferences">
+    <Error Condition="!Exists('$(TwitchConnectorAssemblies)/TwitchConnector.dll')"
+           Text="Can't find TwitchConnector.dll in '$(TwitchConnectorAssemblies)'. Build the Twitch Connector mod first (its Source folder: dotnet build -c Release), or pass -p:TwitchConnectorAssemblies=&lt;its Assemblies folder&gt;." />
+  </Target>
 
   <Target Name="CheckRimWorldManaged" BeforeTargets="ResolveAssemblyReferences">
     <Error Condition="!Exists('$(RimWorldManaged)/Assembly-CSharp.dll')"

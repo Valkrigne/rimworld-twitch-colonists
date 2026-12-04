@@ -17,9 +17,14 @@
       <steamWorkshopUrl>steam://url/CommunityFilePage/2009463077</steamWorkshopUrl>
       <downloadUrl>https://github.com/pardeike/HarmonyRimWorld/releases/latest</downloadUrl>
     </li>
+    <li>
+      <packageId>valkrigne.twitchconnector</packageId>
+      <displayName>Twitch Connector</displayName>
+    </li>
   </modDependencies>
   <loadAfter>
     <li>brrainz.harmony</li>
+    <li>valkrigne.twitchconnector</li>
   </loadAfter>
   <incompatibleWith>
     <li>maz.masscolonists</li>
@@ -28,9 +33,9 @@
   <description>Reward your Twitch subs with colonists and supplies.
 
 TWITCH REWARDS
-In the mod settings, enter your Twitch channel. No Twitch login needed. Each sub (new, resub, Prime or gifted) brings in a colonist nicknamed after the subscriber. If they have a name colour in chat, it becomes the colonist's favourite colour and their starting clothes are dyed in it. Their gear fits the colony: research sets how advanced it can be, and it's matched to what your colonists already wear and carry.
+Chat comes through the Twitch Connector mod: enter your channel in its settings. Its read-only mode is enough, no Twitch login needed. Each sub (new, resub, Prime or gifted) brings in a colonist nicknamed after the subscriber. If they have a name colour in chat, it becomes the colonist's favourite colour and their starting clothes are dyed in it. Their gear fits the colony: research sets how advanced it can be, and it's matched to what your colonists already wear and carry.
 
 Gift several subs at once and you choose the reward, for example a supply crate (a random trader's stock, delivered by drop pod) or one colonist per sub. Reward tiers are configurable. Build a Twitch spawn point (Architect, Misc) to choose where rewards arrive.
 
-Requires Harmony. Safe to add to existing saves. Removing it from a save logs a one-time warning and deletes any placed Twitch spawn points.</description>
+Requires Harmony and Twitch Connector. Safe to add to existing saves. Removing it from a save logs a one-time warning and deletes any placed Twitch spawn points.</description>
 </ModMetaData>
