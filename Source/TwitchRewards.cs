@@ -11,6 +11,7 @@ namespace TwitchColonists
     {
         Pawn,
         SupplyCrate,
+        Raid,
     }
 
     [DefOf]
@@ -227,6 +228,9 @@ namespace TwitchColonists
                         break;
                     case RewardKind.SupplyCrate:
                         SupplyCrateReward.Deliver(part.Value, cell, map);
+                        break;
+                    case RewardKind.Raid:
+                        RaidReward.Deliver(part.Value, map);
                         break;
                 }
             }

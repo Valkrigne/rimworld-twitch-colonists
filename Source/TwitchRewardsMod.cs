@@ -148,7 +148,7 @@ namespace TwitchColonists
                 if (Widgets.ButtonText(new Rect(x, row.y, 260f, row.height), KindLabel(tier.kind)))
                 {
                     var menu = new List<FloatMenuOption>();
-                    foreach (RewardKind kind in new[] { RewardKind.Pawn, RewardKind.SupplyCrate })
+                    foreach (RewardKind kind in new[] { RewardKind.Pawn, RewardKind.SupplyCrate, RewardKind.Raid })
                         menu.Add(new FloatMenuOption(KindLabel(kind), () => tier.kind = kind));
                     Find.WindowStack.Add(new FloatMenu(menu));
                 }
