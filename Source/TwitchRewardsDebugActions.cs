@@ -30,6 +30,8 @@ namespace TwitchColonists
                 menu.Add(new FloatMenuOption(subs + " gift subs, announcement first", () => SimulateBulk(subs, announcementFirst: true)));
                 menu.Add(new FloatMenuOption(subs + " gift subs, announcement last", () => SimulateBulk(subs, announcementFirst: false)));
             }
+            foreach (int subs in new[] { 100, 500, 1000 })
+                menu.Add(new FloatMenuOption(subs + " gift subs", () => SimulateBulk(subs, announcementFirst: true)));
             menu.Add(new FloatMenuOption("5 gift subs, no announcement",
                 () => { for (int i = 0; i < 5; i++) Simulate(SubNoticeKind.Gift, 0); }));
             menu.Add(new FloatMenuOption("5 anonymous gift subs", () =>

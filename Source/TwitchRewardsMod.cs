@@ -38,12 +38,23 @@ namespace TwitchColonists
         public bool bitsEnabled = true;
         public int bitsPerPoint = 500;
         public List<RewardTier> tiers = DefaultTiers();
+        /// <summary>Most of a kind one preset option may give before the player allocates by hand; 0 = no limit.</summary>
+        public Dictionary<RewardKind, int> maxPerKind = DefaultMaxPerKind();
 
         public static List<RewardTier> DefaultTiers() => new List<RewardTier>
         {
             new RewardTier(1, RewardKind.Pawn),
             new RewardTier(5, RewardKind.SupplyCrate),
         };
+
+        public static Dictionary<RewardKind, int> DefaultMaxPerKind() => new Dictionary<RewardKind, int>
+        {
+            { RewardKind.Pawn, 10 },
+            { RewardKind.SupplyCrate, 5 },
+            { RewardKind.Raid, 2 },
+        };
+
+        public int MaxFor(RewardKind kind) => maxPerKind.TryGetValue(kind, out int max) ? max : 0;
 
         public override void ExposeData()
         {
@@ -56,6 +67,7 @@ namespace TwitchColonists
             Scribe_Values.Look(ref bitsEnabled, "bitsEnabled", true);
             Scribe_Values.Look(ref bitsPerPoint, "bitsPerPoint", 500);
             Scribe_Collections.Look(ref tiers, "tiers", LookMode.Deep);
+            Scribe_Collections.Look(ref maxPerKind, "maxPerKind", LookMode.Value, LookMode.Value);
         }
     }
 
@@ -66,12 +78,17 @@ namespace TwitchColonists
         private List<string> subsBuffers;
         private string bitsBuffer;
         private string pointsPerSubBuffer;
+        private readonly Dictionary<RewardKind, string> maxBuffers = new Dictionary<RewardKind, string>();
+        private Vector2 settingsScroll;
+        private float settingsHeight; // measured on the previous frame
 
         public TwitchRewardsMod(ModContentPack content) : base(content)
         {
             Settings = GetSettings<TwitchRewardsSettings>();
             if (Settings.tiers == null) // first run, or settings saved before tiers existed
                 Settings.tiers = TwitchRewardsSettings.DefaultTiers();
+            if (Settings.maxPerKind == null) // settings saved before the limits existed
+                Settings.maxPerKind = TwitchRewardsSettings.DefaultMaxPerKind();
             TwitchFeed.Hook();
         }
 
@@ -79,8 +96,11 @@ namespace TwitchColonists
 
         public override void DoSettingsWindowContents(Rect inRect)
         {
-            var list = new Listing_Standard();
-            list.Begin(inRect);
+            // Scroll: enough reward tiers overflow the window.
+            var viewRect = new Rect(0f, 0f, inRect.width - 16f, Mathf.Max(settingsHeight, inRect.height));
+            Widgets.BeginScrollView(inRect, ref settingsScroll, viewRect);
+            var list = new Listing_Standard { maxOneColumn = true }; // never wrap into a second column
+            list.Begin(viewRect);
 
             // The channel and connection are Twitch Connector's settings.
             list.Label("TwitchColonists_Twitch_Status".Translate(TwitchChat.Status));
@@ -148,7 +168,7 @@ namespace TwitchColonists
                 if (Widgets.ButtonText(new Rect(x, row.y, 260f, row.height), KindLabel(tier.kind)))
                 {
                     var menu = new List<FloatMenuOption>();
-                    foreach (RewardKind kind in new[] { RewardKind.Pawn, RewardKind.SupplyCrate, RewardKind.Raid })
+                    foreach (RewardKind kind in TwitchRewards.Kinds)
                         menu.Add(new FloatMenuOption(KindLabel(kind), () => tier.kind = kind));
                     Find.WindowStack.Add(new FloatMenu(menu));
                 }
@@ -170,7 +190,20 @@ namespace TwitchColonists
                 subsBuffers = null;
             }
 
+            list.GapLine();
+            list.Label("TwitchColonists_Twitch_MaxHeader".Translate());
+            foreach (RewardKind kind in TwitchRewards.Kinds)
+            {
+                int max = Settings.MaxFor(kind);
+                maxBuffers.TryGetValue(kind, out string buffer);
+                NumericRow(list, KindLabel(kind), ref max, ref buffer, 0, 10000);
+                maxBuffers[kind] = buffer;
+                Settings.maxPerKind[kind] = max;
+            }
+
+            settingsHeight = list.CurHeight;
             list.End();
+            Widgets.EndScrollView();
         }
 
         private const float MinGearValue = 0.25f, MaxGearValue = 3f;
@@ -188,6 +221,6 @@ namespace TwitchColonists
             list.Gap(4f);
         }
 
-        private static string KindLabel(RewardKind kind) => ("TwitchColonists_Twitch_Kind" + kind).Translate();
+        public static string KindLabel(RewardKind kind) => ("TwitchColonists_Twitch_Kind" + kind).Translate();
     }
 }

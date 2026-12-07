@@ -39,6 +39,7 @@
   <TwitchColonists_Twitch_KindPawn>Colonist named after the subscriber</TwitchColonists_Twitch_KindPawn>
   <TwitchColonists_Twitch_KindSupplyCrate>Supply crate (trader stock)</TwitchColonists_Twitch_KindSupplyCrate>
   <TwitchColonists_Twitch_KindRaid>Trigger random raid</TwitchColonists_Twitch_KindRaid>
+  <TwitchColonists_Twitch_MaxHeader>Most of each reward one preset option may give (0 = no limit). If any option would give more, you choose the rewards yourself instead.</TwitchColonists_Twitch_MaxHeader>
   <TwitchColonists_Twitch_RemoveTier>Remove</TwitchColonists_Twitch_RemoveTier>
   <TwitchColonists_Twitch_AddTier>Add reward tier</TwitchColonists_Twitch_AddTier>
   <TwitchColonists_Twitch_OptionPawn>{0}x colonist</TwitchColonists_Twitch_OptionPawn>
@@ -52,6 +53,13 @@
   <TwitchColonists_Twitch_WorthOne>1 sub, worth {1} points</TwitchColonists_Twitch_WorthOne>
   <TwitchColonists_Twitch_ChoicesWaiting>{0} more reward(s) waiting after this one.</TwitchColonists_Twitch_ChoicesWaiting>
   <TwitchColonists_Twitch_ChoiceHint>Choose a reward.</TwitchColonists_Twitch_ChoiceHint>
+  <TwitchColonists_Twitch_ChoiceManualHint>The preset rewards would be too large. Pick what to give; points left over are lost.</TwitchColonists_Twitch_ChoiceManualHint>
+  <TwitchColonists_Twitch_ManualRow>{0} ({1} points each)</TwitchColonists_Twitch_ManualRow>
+  <TwitchColonists_Twitch_ManualMin>Min</TwitchColonists_Twitch_ManualMin>
+  <TwitchColonists_Twitch_ManualMax>Max</TwitchColonists_Twitch_ManualMax>
+  <TwitchColonists_Twitch_ManualPointsLeft>{0} of {1} points left</TwitchColonists_Twitch_ManualPointsLeft>
+  <TwitchColonists_Twitch_ManualDeliver>Give {0}</TwitchColonists_Twitch_ManualDeliver>
+  <TwitchColonists_Twitch_ManualNothing>Pick at least one reward</TwitchColonists_Twitch_ManualNothing>
   <TwitchColonists_Twitch_Dismiss>Dismiss without reward (hold 3 seconds)</TwitchColonists_Twitch_Dismiss>
   <TwitchColonists_Twitch_Dismissing>Keep holding to dismiss... {0}s</TwitchColonists_Twitch_Dismissing>
   <TwitchColonists_Twitch_Dismissed>Twitch reward from {0} ({1}) dismissed.</TwitchColonists_Twitch_Dismissed>

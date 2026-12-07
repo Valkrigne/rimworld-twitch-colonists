@@ -43,6 +43,8 @@ namespace TwitchColonists
 
     public static class TwitchRewards
     {
+        public static readonly RewardKind[] Kinds = (RewardKind[])System.Enum.GetValues(typeof(RewardKind));
+
         private static readonly GiftGrouper grouper = new GiftGrouper();
         private static readonly List<SubEvent> ready = new List<SubEvent>();
 
@@ -136,7 +138,7 @@ namespace TwitchColonists
             }
             TwitchEventLog.Write(logTxt, ev);
             List<Dictionary<RewardKind, int>> options = Options(ev.points, TwitchRewardsMod.Settings.tiers);
-            if (options.Count == 1)
+            if (options.Count == 1 && !IsExcessive(options[0]))
                 Deliver(ev, options[0]);
             else if (options.Count > 1)
                 QueueChoice(ev, options, reprompted: false);
@@ -199,6 +201,14 @@ namespace TwitchColonists
             }
             return options;
         }
+
+        /// <summary>True when the option gives more of any kind than its limit (<see cref="TwitchRewardsSettings.maxPerKind"/>).</summary>
+        public static bool IsExcessive(Dictionary<RewardKind, int> option) =>
+            option.Any(p =>
+            {
+                int max = TwitchRewardsMod.Settings.MaxFor(p.Key);
+                return max > 0 && p.Value > max;
+            });
 
         public static string Label(Dictionary<RewardKind, int> option) =>
             string.Join(" + ", option.Select(p => ("TwitchColonists_Twitch_Option" + p.Key).Translate(p.Value).ToString()));
