@@ -44,6 +44,18 @@ namespace TwitchColonists
             }
         }
 
+        internal SubEvent Event => ev;
+        internal IReadOnlyList<Dictionary<RewardKind, int>> Choices => options;
+        /// <summary>True when the presets would be too large, so the player sets the amounts.</summary>
+        internal bool Manual => manual;
+
+        /// <summary>Closes the popup and delivers <paramref name="option"/>.</summary>
+        internal void Choose(Dictionary<RewardKind, int> option)
+        {
+            Close();
+            TwitchRewards.Deliver(ev, option);
+        }
+
         public override Vector2 InitialSize => manual
             ? new Vector2(640f, 260f + manualTiers.Count * RowHeight)
             : new Vector2(420f, 180f + options.Count * 40f);
@@ -76,8 +88,7 @@ namespace TwitchColonists
             {
                 if (Widgets.ButtonText(new Rect(inRect.x, y, inRect.width, 35f), TwitchRewards.Label(option)))
                 {
-                    Close();
-                    TwitchRewards.Deliver(ev, option);
+                    Choose(option);
                     return;
                 }
                 y += 40f;
@@ -143,8 +154,7 @@ namespace TwitchColonists
             y += 40f;
             if (clicked && option.Count > 0)
             {
-                Close();
-                TwitchRewards.Deliver(ev, option);
+                Choose(option);
                 return true;
             }
             return false;

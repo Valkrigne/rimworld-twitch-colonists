@@ -20,6 +20,7 @@
     <li>
       <packageId>valkrigne.twitchconnector</packageId>
       <displayName>Twitch Connector</displayName>
+      <steamWorkshopUrl>steam://url/CommunityFilePage/3850523542</steamWorkshopUrl>
     </li>
   </modDependencies>
   <loadAfter>

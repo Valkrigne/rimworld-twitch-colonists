@@ -116,6 +116,9 @@ namespace TwitchColonists
 
         public static int PendingChoiceCount => pendingChoices.Count;
 
+        /// <summary>For the in-game tests: gift bursts and banked bits start empty in each scenario.</summary>
+        internal static void ForgetGrouping() => grouper.Clear();
+
         /// <summary>Opens the next waiting choice, unless one is already on screen.</summary>
         public static void ShowNextChoice()
         {
@@ -140,7 +143,7 @@ namespace TwitchColonists
             List<Dictionary<RewardKind, int>> options = Options(ev.points, TwitchRewardsMod.Settings.tiers);
             if (options.Count == 1 && !IsExcessive(options[0]))
                 Deliver(ev, options[0]);
-            else if (options.Count > 1)
+            else if (options.Count > 0) // several options, or one over its limit (allocated by hand)
                 QueueChoice(ev, options, reprompted: false);
             // No tier is small enough for this many points: nothing to give.
         }

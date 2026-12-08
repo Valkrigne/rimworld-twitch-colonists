@@ -88,7 +88,7 @@ namespace TwitchColonists
         /// form still counts (e.g. from older builds): a stem of at least <paramref name="baseLength"/>
         /// characters of the full name, then optional digits.
         /// </summary>
-        private static int NumberOf(string existing, string full, int baseLength)
+        internal static int NumberOf(string existing, string full, int baseLength)
         {
             int digitsStart = existing.Length;
             while (digitsStart > 0 && char.IsDigit(existing[digitsStart - 1]))
@@ -209,6 +209,9 @@ namespace TwitchColonists
                 ApplyFavoriteColor(pawn, options.favoriteColor);
             return pawn;
         }
+
+        /// <summary>For the in-game tests: forgets nicknames handed out recently, so each scenario numbers from what exists.</summary>
+        internal static void ForgetRecentNames() => recentNumbers.Clear();
 
         private static void RememberNumber(string nick, int number)
         {

@@ -43,6 +43,13 @@ namespace TwitchColonists
 
         private int SubPoints(SubNotice notice) => notice.tierMultiplier * Math.Max(1, pointsPerSub);
 
+        /// <summary>Drops open gift bursts and banked bits.</summary>
+        internal void Clear()
+        {
+            bursts.Clear();
+            bankedBits.Clear();
+        }
+
         public int BankedBits(string login) =>
             bankedBits.TryGetValue((login ?? "").ToLowerInvariant(), out int bits) ? bits : 0;
         public void Add(SubNotice notice, List<SubEvent> output)

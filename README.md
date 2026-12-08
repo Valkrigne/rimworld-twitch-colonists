@@ -39,6 +39,11 @@ It also references Twitch Connector's DLL: build that mod first (clone it next t
 
 Then run `dotnet build -c Release` from `Source/`. The DLL is written to `1.6/Assemblies/`.
 
+## Tests
+
+- Unit tests (sub parsing, gift grouping, cheer banking, reward options and limits, nickname numbering, the event log format): `dotnet test Tests` from the repo root. They load RimWorld's DLLs from the same path as the build.
+- In-game tests with the Pickle mod (subs, gifts, cheers, reward choices, the spawn point, the mass spawn): see [Pickle/README.md](Pickle/README.md).
+
 ## License
 
 MIT, see [LICENSE](LICENSE).

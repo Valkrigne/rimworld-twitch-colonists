@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Pickle step definitions for the in-game test suite (../../Pickle/Features). Builds into ../../Pickle/Assemblies,
+    which only the Pickle mod loads: the mod's own DLL never references Pickle.
+    Framework and RimWorld references: ../Directory.Build.props. Build: dotnet build Steps -c Release
+  -->
+  <PropertyGroup>
+    <AssemblyName>TwitchColonists.Steps</AssemblyName>
+    <RootNamespace>TwitchColonists.Steps</RootNamespace>
+    <OutputPath>$(MSBuildThisFileDirectory)../../Pickle/Assemblies/</OutputPath>
+    <TwitchConnectorAssemblies Condition="'$(TwitchConnectorAssemblies)' == ''">$(MSBuildThisFileDirectory)../../../rimworld-twitch-connector/1.6/Assemblies</TwitchConnectorAssemblies>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Compile-time stubs; the Pickle mod supplies the real assemblies at run time. Keep the major version in step with the installed Pickle. -->
+    <PackageReference Include="RimWorks.Pickle.Ref" Version="7.*" ExcludeAssets="runtime" PrivateAssets="all" />
+    <!-- Loaded by the game before Pickle loads this assembly, so they bind by name and aren't copied. -->
+    <ProjectReference Include="../rimworld-twitch-colonists.csproj" Private="false" />
+    <Reference Include="TwitchConnector"><HintPath>$(TwitchConnectorAssemblies)/TwitchConnector.dll</HintPath><Private>false</Private></Reference>
+  </ItemGroup>
+</Project>

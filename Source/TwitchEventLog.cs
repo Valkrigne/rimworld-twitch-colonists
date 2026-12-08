@@ -106,14 +106,14 @@ namespace TwitchColonists
         private static string OneLine(string text) => text.Replace("\t", " ").Replace("\r", "").Replace("\n", " ");
 
         // Name last, so it may contain anything but tabs and newlines.
-        private static string Encode(SubEvent ev, bool choice) =>
+        internal static string Encode(SubEvent ev, bool choice) =>
             "count=" + ev.count + ";bits=" + ev.bits + ";points=" + ev.points + ";anonymous=" + (ev.anonymous ? 1 : 0) +
             ";color=" + OneLine(ev.color ?? "") + (choice ? ";kind=choice" : "") + ";name=" + OneLine(ev.name ?? "");
 
-        private static bool IsChoice(string data) => data.Contains(";kind=choice;");
+        internal static bool IsChoice(string data) => data.Contains(";kind=choice;");
 
         /// <summary>Reads "key=value;...;name=..." in any order; name is last and takes the rest. "bits" is optional (older lines).</summary>
-        private static SubEvent? Decode(string data)
+        internal static SubEvent? Decode(string data)
         {
             var values = new Dictionary<string, string>();
             int i = 0;

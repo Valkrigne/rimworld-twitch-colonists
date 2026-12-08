@@ -1,35 +1,18 @@
 <Project Sdk="Microsoft.NET.Sdk">
+  <!-- Framework, output folder and RimWorld references: Directory.Build.props (shared with the Pickle steps in Steps/). -->
   <PropertyGroup>
-    <TargetFramework>net472</TargetFramework>
-    <LangVersion>latest</LangVersion>
     <AssemblyName>rimworld-twitch-colonists</AssemblyName>
     <RootNamespace>rimworld-twitch-colonists</RootNamespace>
-    <OutputPath>../1.6/Assemblies/</OutputPath>
-    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
-    <GenerateDocumentationFile>false</GenerateDocumentationFile>
-    <DebugType>none</DebugType>
   </PropertyGroup>
 
-  <!--
-    Where RimWorld's Managed folder is (the DLLs referenced below). First one set wins:
-      1. Source/RimWorldPath.props: your own copy of RimWorldPath.props.example (not committed)
-      2. The RIMWORLD_MANAGED environment variable, or -p:RimWorldManaged=... on the command line
-      3. The default Steam install location for Windows, Linux or macOS
-  -->
-  <Import Project="RimWorldPath.props" Condition="Exists('RimWorldPath.props')" />
-  <PropertyGroup>
-    <RimWorldManaged Condition="'$(RimWorldManaged)' == ''">$(RIMWORLD_MANAGED)</RimWorldManaged>
-    <RimWorldManaged Condition="'$(RimWorldManaged)' == '' And Exists('C:\Program Files (x86)\Steam\steamapps\common\RimWorld\RimWorldWin64_Data\Managed')">C:\Program Files (x86)\Steam\steamapps\common\RimWorld\RimWorldWin64_Data\Managed</RimWorldManaged>
-    <RimWorldManaged Condition="'$(RimWorldManaged)' == '' And Exists('$(HOME)/.steam/steam/steamapps/common/RimWorld/RimWorldLinux_Data/Managed')">$(HOME)/.steam/steam/steamapps/common/RimWorld/RimWorldLinux_Data/Managed</RimWorldManaged>
-    <RimWorldManaged Condition="'$(RimWorldManaged)' == '' And Exists('$(HOME)/Library/Application Support/Steam/steamapps/common/RimWorld/RimWorldMac.app/Contents/Resources/Data/Managed')">$(HOME)/Library/Application Support/Steam/steamapps/common/RimWorld/RimWorldMac.app/Contents/Resources/Data/Managed</RimWorldManaged>
-  </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
-    <Reference Include="Assembly-CSharp"><HintPath>$(RimWorldManaged)/Assembly-CSharp.dll</HintPath><Private>false</Private></Reference>
-    <Reference Include="UnityEngine.CoreModule"><HintPath>$(RimWorldManaged)/UnityEngine.CoreModule.dll</HintPath><Private>false</Private></Reference>
-    <Reference Include="UnityEngine.IMGUIModule"><HintPath>$(RimWorldManaged)/UnityEngine.IMGUIModule.dll</HintPath><Private>false</Private></Reference>
-    <Reference Include="UnityEngine.TextRenderingModule"><HintPath>$(RimWorldManaged)/UnityEngine.TextRenderingModule.dll</HintPath><Private>false</Private></Reference>
-    <Reference Include="UnityEngine.InputLegacyModule"><HintPath>$(RimWorldManaged)/UnityEngine.InputLegacyModule.dll</HintPath><Private>false</Private></Reference>
+    <!-- The Pickle steps are their own assembly (Steps/TwitchColonists.Steps.csproj). -->
+    <Compile Remove="Steps/**" />
+    <InternalsVisibleTo Include="TwitchColonists.Tests" />
+    <InternalsVisibleTo Include="TwitchColonists.Steps" />
+  </ItemGroup>
+
+  <ItemGroup>
     <Reference Include="TwitchConnector"><HintPath>$(TwitchConnectorAssemblies)/TwitchConnector.dll</HintPath><Private>false</Private></Reference>
   </ItemGroup>
 
@@ -42,8 +25,4 @@
            Text="Can't find TwitchConnector.dll in '$(TwitchConnectorAssemblies)'. Build the Twitch Connector mod first (its Source folder: dotnet build -c Release), or pass -p:TwitchConnectorAssemblies=&lt;its Assemblies folder&gt;." />
   </Target>
 
-  <Target Name="CheckRimWorldManaged" BeforeTargets="ResolveAssemblyReferences">
-    <Error Condition="!Exists('$(RimWorldManaged)/Assembly-CSharp.dll')"
-           Text="Can't find RimWorld's DLLs (looked in '$(RimWorldManaged)'). Copy Source/RimWorldPath.props.example to Source/RimWorldPath.props and set the path to your RimWorld's Managed folder." />
-  </Target>
 </Project>
