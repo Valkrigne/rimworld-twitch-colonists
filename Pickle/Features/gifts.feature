@@ -31,6 +31,17 @@ Feature: Gifted subs are counted once per gift, however Twitch sends them
     Then "Hana" was rewarded with "1x supply crate"
     And no new colonist is nicknamed after "Hana"
 
+  Scenario: ten gifted subs offer every mix of crates and colonists
+    When "Kim" gifts 10 subs
+    And I wait for the gifts to be counted
+    Then the reward choice for "Kim" has 3 options
+    And the reward choice for "Kim" offers "2x supply crate"
+    And the reward choice for "Kim" offers "1x supply crate + 5x colonist"
+    And the reward choice for "Kim" offers "10x colonist"
+    When I choose the reward "1x supply crate + 5x colonist"
+    Then "Kim" was rewarded with "1x supply crate + 5x colonist"
+    And colonists nicknamed "Kim1, Kim2, Kim3, Kim4, Kim5" arrive
+
   Scenario: two viewers gifting at once get a reward each
     When "Rex" and "Sam" each gift 6 subs at once
     And I wait for the gifts to be counted

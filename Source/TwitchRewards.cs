@@ -141,7 +141,7 @@ namespace TwitchColonists
             }
             TwitchEventLog.Write(logTxt, ev);
             List<Dictionary<RewardKind, int>> options = Options(ev.points, TwitchRewardsMod.Settings.tiers);
-            if (options.Count == 1 && !IsExcessive(options[0]))
+            if (options.Count == 1 && !NeedsManual(options))
                 Deliver(ev, options[0]);
             else if (options.Count > 0) // several options, or one over its limit (allocated by hand)
                 QueueChoice(ev, options, reprompted: false);
@@ -175,35 +175,52 @@ namespace TwitchColonists
             ShowNextChoice();
         }
 
+        /// <summary>The most preset buttons a reward choice shows; past this the player sets the amounts by hand.</summary>
+        public const int MaxPresets = 6;
+
         /// <summary>
-        /// One option per tier that fits: as many of that tier as possible, the remainder filled greedily
-        /// with smaller tiers. With tiers 1 → pawn and 5 → crate, 7 points offer "1 crate + 2 pawns" or "7 pawns".
+        /// Every mix of tiers that spends the points, so that nothing more fits: the dearest tiers first, as many of
+        /// them as possible, then one fewer each time. With tiers 1 → pawn and 5 → crate, 10 points offer
+        /// "2 crates", "1 crate + 5 pawns" or "10 pawns". Stops after <see cref="MaxPresets"/> + 1 options, since
+        /// that many are allocated by hand (<see cref="NeedsManual"/>) anyway.
         /// Tier thresholds (<see cref="RewardTier.subs"/>) are in points; the field keeps its name for saved settings.
         /// </summary>
         public static List<Dictionary<RewardKind, int>> Options(int points, List<RewardTier> tiers)
         {
-            List<RewardTier> sorted = tiers.Where(t => t.subs > 0).OrderByDescending(t => t.subs).ToList();
+            List<RewardTier> sorted = tiers.Where(t => t.subs > 0 && t.subs <= points).OrderByDescending(t => t.subs).ToList();
             var options = new List<Dictionary<RewardKind, int>>();
-            for (int i = 0; i < sorted.Count; i++)
-            {
-                if (sorted[i].subs > points)
-                    continue;
-                var parts = new Dictionary<RewardKind, int>();
-                int left = points;
-                for (int j = i; j < sorted.Count; j++)
-                {
-                    int amount = left / sorted[j].subs;
-                    if (amount == 0)
-                        continue;
-                    parts.TryGetValue(sorted[j].kind, out int had);
-                    parts[sorted[j].kind] = had + amount;
-                    left -= amount * sorted[j].subs;
-                }
-                if (!options.Any(o => o.Count == parts.Count && !o.Except(parts).Any()))
-                    options.Add(parts);
-            }
+            if (sorted.Count > 0)
+                AddMixes(sorted, 0, points, new int[sorted.Count], options);
             return options;
         }
+
+        private static void AddMixes(List<RewardTier> sorted, int tier, int left, int[] counts, List<Dictionary<RewardKind, int>> options)
+        {
+            int most = left / sorted[tier].subs;
+            bool last = tier == sorted.Count - 1; // the cheapest tier takes all it can, so no fitting points are left over
+            for (int count = most; count >= (last ? most : 0) && options.Count <= MaxPresets; count--)
+            {
+                counts[tier] = count;
+                if (!last)
+                {
+                    AddMixes(sorted, tier + 1, left - count * sorted[tier].subs, counts, options);
+                    continue;
+                }
+                var parts = new Dictionary<RewardKind, int>();
+                for (int i = 0; i < sorted.Count; i++)
+                    if (counts[i] > 0)
+                    {
+                        parts.TryGetValue(sorted[i].kind, out int had);
+                        parts[sorted[i].kind] = had + counts[i];
+                    }
+                if (parts.Count > 0 && !options.Any(o => o.Count == parts.Count && !o.Except(parts).Any()))
+                    options.Add(parts);
+            }
+        }
+
+        /// <summary>True when the presets can't be offered as buttons: too many of them, or any over its limit.</summary>
+        public static bool NeedsManual(List<Dictionary<RewardKind, int>> options) =>
+            options.Count > MaxPresets || options.Any(IsExcessive);
 
         /// <summary>True when the option gives more of any kind than its limit (<see cref="TwitchRewardsSettings.maxPerKind"/>).</summary>
         public static bool IsExcessive(Dictionary<RewardKind, int> option) =>

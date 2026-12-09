@@ -14,7 +14,7 @@ namespace TwitchColonists
         private readonly List<Dictionary<RewardKind, int>> options;
         private float dismissHoldStart = -1f; // realtime, so the hold works while paused
 
-        // Manual allocation, used in place of the preset buttons when any preset would be excessive.
+        // Manual allocation, used in place of the preset buttons when there are too many or any would be excessive.
         private const float RowHeight = 34f;
         private readonly bool manual;
         private readonly List<RewardTier> manualTiers; // the tiers that fit, cheapest first
@@ -34,7 +34,7 @@ namespace TwitchColonists
             closeOnCancel = false;
             closeOnAccept = false;
 
-            manual = options.Any(TwitchRewards.IsExcessive);
+            manual = TwitchRewards.NeedsManual(options);
             if (manual)
             {
                 manualTiers = TwitchRewardsMod.Settings.tiers.Where(t => t.subs > 0 && t.subs <= ev.points)

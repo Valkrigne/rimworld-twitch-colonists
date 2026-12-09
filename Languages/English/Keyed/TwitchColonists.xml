@@ -66,7 +66,7 @@
   <TwitchColonists_Twitch_Delivered>Twitch reward from {0} ({1}): {2}</TwitchColonists_Twitch_Delivered>
   <TwitchColonists_Twitch_NoSpawnPoint>No Twitch spawn point built, so the reward arrived at the drop spot. Build one under Architect → Misc.</TwitchColonists_Twitch_NoSpawnPoint>
   <TwitchColonists_Twitch_DroppedLabel>Twitch chat disconnected</TwitchColonists_Twitch_DroppedLabel>
-  <TwitchColonists_Twitch_DroppedText>The connection to Twitch chat (#{0}) dropped. Subs made while it's down won't be rewarded.\n\nIt reconnects automatically; you'll get a message when it's back. The current status is in the mod settings.</TwitchColonists_Twitch_DroppedText>
+  <TwitchColonists_Twitch_DroppedText>The connection to Twitch chat (#{0}) dropped. Subs made while it's down won't be rewarded.\n\nIt reconnects automatically, keep an eye on the status indicator or check the settings if connection doesnt return</TwitchColonists_Twitch_DroppedText>
   <TwitchColonists_Twitch_Reconnected>Twitch chat reconnected. Sub rewards are working again.</TwitchColonists_Twitch_Reconnected>
   <TwitchColonists_Twitch_ViewLog>View event log</TwitchColonists_Twitch_ViewLog>
   <TwitchColonists_Twitch_LogTitle>Twitch event log</TwitchColonists_Twitch_LogTitle>

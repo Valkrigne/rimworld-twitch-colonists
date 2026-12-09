@@ -1,0 +1,64 @@
+[h1]Your Twitch chat can support (or hinder) your colony[/h1]
+
+Allow subs and bits in your channel to provide you colonists, supply drops or raids
+[list]
+[*]colonists get automatically named after the gifter and their apparel gets coloured to match their chat colour
+[*]colonist can also get automatically equiped with research-level appropriate apparel
+[/list]
+
+[h2]Converts subs and bits to spendable points[/h2]
+[b]Subs[/b]
+[list]
+[*]Tier 1 sub = 1 point
+[*]Tier 2 sub = 2 points
+[*]Tier 3 sub = 5 points
+[/list]
+
+[b]Bits:[/b]
+[list]
+[*]500 bits = 1 point (configurable), bits can also be disabled entirely
+[*]bits also accrue so leftovers or small values arent wasted (not persisted on game save)
+[/list]
+
+[h2]Configure rewards, freely configure reward tiers in settings[/h2]
+mod ships with teh following config:
+[list]
+[*]1 point for a colonist
+[*]5 points for a supply crate
+[/list]
+
+[h2]Possible Rewards[/h2]
+[list]
+[*][b]Colonist[/b]
+[list]
+[*]named after the gifter
+[*]coloured by chat colour
+[*]optionally geared to average colony gear
+[*]gearing is scalable to more or less challenge
+[*]Baseliner only or random Xenotype
+[list]
+[*]~3% for Highmate or Sanguophage
+[*]~35% for baseliner
+[*]otherwise a random xenotype available in the savefile
+[/list]
+[/list]
+[*][b]Supply Crates[/b] (ThingSet -> TraderStock)
+[*][b]Random Raid[/b]
+[/list]
+
+[h2]Choosing Rewards[/h2]
+[list]
+[*]automatically picks rewards when only a single option available
+[*]gives you a prompt to choose when a few options available
+[*]gives a form for larger point selections (configurable in settings)
+[/list]
+
+[h2]Additional Info:[/h2]
+[list]
+[*]a Misc building called [b]Twitch Spawn Point[/b] is available so supply drops and colonists land where you want (if multiple are built, the first one will be used)
+[*]each action is logged in a locally stored log file and accessible via mod settings with options to re-prompt or re-trigger rewards for any reason
+[*]Requires my [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3850523542][b]Twitch Connector[/b][/url] mod to facilitate Twitch chat connection
+[list]
+[*]this mod can run in the 'read-only' mode so no authentication is required
+[/list]
+[/list]

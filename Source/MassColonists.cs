@@ -173,8 +173,8 @@ namespace TwitchColonists
 
         /// <summary>
         /// Weights for "any xenotype": baseliners are common, highmates and sanguophages rare, everything
-        /// else (including modded xenotypes) in between. With Biotech's 11 xenotypes that's roughly 37%
-        /// baseliner, 7.5% each ordinary one, 1.5% each rare one. Without Biotech only Baseliner exists.
+        /// else (including modded xenotypes) in between. With Biotech's 11 xenotypes and Odyssey's Starjack that's
+        /// roughly 35% baseliner, 7% each ordinary one, 1.4% each rare one. Without Biotech only Baseliner exists.
         /// </summary>
         private const float BaselinerWeight = 5f, RareWeight = 0.2f, DefaultWeight = 1f;
         private static readonly HashSet<string> RareXenotypes = new HashSet<string> { "Highmate", "Sanguophage" };
