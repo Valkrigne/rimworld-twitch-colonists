@@ -8,6 +8,9 @@ namespace TwitchColonists.Tests
     {
         private static readonly List<RewardTier> Defaults = TwitchRewardsSettings.DefaultTiers(); // 1 → colonist, 5 → crate
 
+        internal static List<Dictionary<RewardKind, int>> Options(int points, List<RewardTier> tiers) =>
+            TwitchRewards.Options(points, tiers, out _);
+
         private static string Show(List<Dictionary<RewardKind, int>> options) =>
             string.Join(" | ", options.Select(o => string.Join(" + ", o.Select(p => p.Value + "x " + p.Key))));
 
@@ -21,19 +24,19 @@ namespace TwitchColonists.Tests
         [InlineData(12, "2x SupplyCrate + 2x Pawn | 1x SupplyCrate + 7x Pawn | 12x Pawn")]
         [InlineData(15, "3x SupplyCrate | 2x SupplyCrate + 5x Pawn | 1x SupplyCrate + 10x Pawn | 15x Pawn")]
         public void DefaultTiers(int points, string expected) =>
-            Assert.Equal(expected, Show(TwitchRewards.Options(points, Defaults)));
+            Assert.Equal(expected, Show(Options(points, Defaults)));
 
         [Fact]
         public void NoTierSmallEnough_NoOptions() =>
-            Assert.Empty(TwitchRewards.Options(4, new List<RewardTier> { new RewardTier(5, RewardKind.SupplyCrate) }));
+            Assert.Empty(Options(4, new List<RewardTier> { new RewardTier(5, RewardKind.SupplyCrate) }));
 
         [Fact]
         public void LeftoverPoints_ThatFitNoTier_AreDropped() =>
-            Assert.Equal("1x SupplyCrate", Show(TwitchRewards.Options(7, new List<RewardTier> { new RewardTier(5, RewardKind.SupplyCrate) })));
+            Assert.Equal("1x SupplyCrate", Show(Options(7, new List<RewardTier> { new RewardTier(5, RewardKind.SupplyCrate) })));
 
         [Fact]
         public void TiersWithNoCost_AreIgnored() =>
-            Assert.Equal("2x Pawn", Show(TwitchRewards.Options(2, new List<RewardTier>
+            Assert.Equal("2x Pawn", Show(Options(2, new List<RewardTier>
             {
                 new RewardTier(0, RewardKind.Raid),
                 new RewardTier(1, RewardKind.Pawn),
@@ -41,7 +44,7 @@ namespace TwitchColonists.Tests
 
         [Fact]
         public void SameOption_IsOfferedOnce() =>
-            Assert.Equal("1x Raid", Show(TwitchRewards.Options(3, new List<RewardTier>
+            Assert.Equal("1x Raid", Show(Options(3, new List<RewardTier>
             {
                 new RewardTier(3, RewardKind.Raid),
                 new RewardTier(3, RewardKind.Raid),
@@ -51,7 +54,7 @@ namespace TwitchColonists.Tests
         public void ThreeTiers_OfferEveryMix() =>
             Assert.Equal("1x Raid + 1x SupplyCrate + 1x Pawn | 1x Raid + 4x Pawn | 4x SupplyCrate + 2x Pawn | 3x SupplyCrate + 5x Pawn"
                 + " | 2x SupplyCrate + 8x Pawn | 1x SupplyCrate + 11x Pawn | 14x Pawn",
-                Show(TwitchRewards.Options(14, new List<RewardTier>
+                Show(Options(14, new List<RewardTier>
                 {
                     new RewardTier(1, RewardKind.Pawn),
                     new RewardTier(10, RewardKind.Raid),
@@ -60,7 +63,7 @@ namespace TwitchColonists.Tests
 
         [Fact]
         public void PointsTheCheapestTierCannotUse_AreLeftOver() =>
-            Assert.Equal("1x SupplyCrate | 2x Raid", Show(TwitchRewards.Options(7, new List<RewardTier>
+            Assert.Equal("1x SupplyCrate | 2x Raid", Show(Options(7, new List<RewardTier>
             {
                 new RewardTier(5, RewardKind.SupplyCrate),
                 new RewardTier(3, RewardKind.Raid),
@@ -69,58 +72,65 @@ namespace TwitchColonists.Tests
         [Fact]
         public void ManyMixes_StopOnePastThePresetLimit()
         {
-            var options = TwitchRewards.Options(100, Defaults); // 21 mixes
+            var options = Options(100, Defaults); // 21 mixes
             Assert.Equal(TwitchRewards.MaxPresets + 1, options.Count);
             Assert.Equal("20x SupplyCrate", Show(options.Take(1).ToList()));
         }
     }
 
-    /// <summary>The limits are read from the mod's settings, so these swap in their own.</summary>
-    [Collection("Settings")]
-    public class ExcessiveTests
+    /// <summary>Each tier has its own limit (<see cref="RewardTier.max"/>), counted per tier, not per kind of reward.</summary>
+    public class LimitTests
     {
-        public ExcessiveTests() => TwitchRewardsMod.Settings = new TwitchRewardsSettings(); // 10 colonists, 5 crates, 2 raids
+        private static bool NeedsManual(int points, List<RewardTier> tiers)
+        {
+            var options = TwitchRewards.Options(points, tiers, out bool overLimit);
+            return TwitchRewards.NeedsManual(options, overLimit);
+        }
+
+        private static bool OverLimit(int points, List<RewardTier> tiers)
+        {
+            TwitchRewards.Options(points, tiers, out bool overLimit);
+            return overLimit;
+        }
 
         [Theory]
-        [InlineData(10, false)]
+        [InlineData(10, false)] // 10 colonists at most: the defaults' limit
         [InlineData(11, true)]
-        public void OverTheLimit_IsExcessive(int pawns, bool excessive) =>
-            Assert.Equal(excessive, TwitchRewards.IsExcessive(new Dictionary<RewardKind, int> { { RewardKind.Pawn, pawns } }));
-
-        [Fact]
-        public void AnyKindOverItsLimit_IsExcessive() =>
-            Assert.True(TwitchRewards.IsExcessive(new Dictionary<RewardKind, int> { { RewardKind.Pawn, 1 }, { RewardKind.Raid, 3 } }));
+        public void OverATiersLimit_NeedsManual(int points, bool manual) =>
+            Assert.Equal(manual, NeedsManual(points, new List<RewardTier> { new RewardTier(1, RewardKind.Pawn) }));
 
         [Fact]
         public void TenSubs_AreOfferedAsButtons() =>
-            Assert.False(TwitchRewards.NeedsManual(TwitchRewards.Options(10, TwitchRewardsSettings.DefaultTiers())));
+            Assert.False(NeedsManual(10, TwitchRewardsSettings.DefaultTiers()));
 
         [Fact]
         public void AnExcessiveMix_NeedsManual() =>
-            Assert.True(TwitchRewards.NeedsManual(TwitchRewards.Options(15, TwitchRewardsSettings.DefaultTiers()))); // 15 colonists
+            Assert.True(NeedsManual(15, TwitchRewardsSettings.DefaultTiers())); // 15 colonists
 
         [Fact]
         public void TooManyMixes_NeedManual_EvenWithoutLimits()
         {
-            TwitchRewardsMod.Settings.maxPerKind.Clear();
-            var options = TwitchRewards.Options(30, TwitchRewardsSettings.DefaultTiers()); // 7 mixes
-            Assert.False(options.Any(TwitchRewards.IsExcessive));
-            Assert.True(TwitchRewards.NeedsManual(options));
+            List<RewardTier> tiers = TwitchRewardsSettings.DefaultTiers();
+            tiers.ForEach(t => t.max = 0);
+            Assert.False(OverLimit(30, tiers)); // 7 mixes
+            Assert.True(NeedsManual(30, tiers));
         }
 
         [Fact]
-        public void ZeroLimit_MeansNoLimit()
-        {
-            TwitchRewardsMod.Settings.maxPerKind[RewardKind.Pawn] = 0;
-            Assert.False(TwitchRewards.IsExcessive(new Dictionary<RewardKind, int> { { RewardKind.Pawn, 500 } }));
-        }
+        public void ZeroLimit_MeansNoLimit() =>
+            Assert.False(OverLimit(500, new List<RewardTier> { new RewardTier(1, RewardKind.Pawn) { max = 0 } }));
 
         [Fact]
-        public void KindWithoutALimit_IsNeverExcessive()
+        public void TiersOfOneKind_HaveTheirOwnLimits()
         {
-            TwitchRewardsMod.Settings.maxPerKind.Remove(RewardKind.Raid);
-            Assert.Equal(0, TwitchRewardsMod.Settings.MaxFor(RewardKind.Raid));
-            Assert.False(TwitchRewards.IsExcessive(new Dictionary<RewardKind, int> { { RewardKind.Raid, 99 } }));
+            // 7 points offer 2+1, 1+4 and 0+7 raids: up to 7 raids in all, but neither tier goes over its own limit.
+            var tiers = new List<RewardTier>
+            {
+                new RewardTier(3, RewardKind.Raid) { max = 2 },
+                new RewardTier(1, RewardKind.Raid) { max = 10 },
+            };
+            Assert.False(OverLimit(7, tiers));
+            Assert.True(OverLimit(9, tiers)); // 3 from the 3-point tier
         }
     }
 }

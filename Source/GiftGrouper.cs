@@ -20,7 +20,7 @@ namespace TwitchColonists
         public static readonly TimeSpan QuietTime = TimeSpan.FromSeconds(5);
         private class Burst
         {
-            public string name;
+            public string name, login;
             public bool anonymous;
             public string color;
             public int announced, announcedPoints;
@@ -56,7 +56,7 @@ namespace TwitchColonists
         {
             if (notice.kind == SubNoticeKind.Sub)
             {
-                output.Add(new SubEvent { name = notice.name, count = 1, points = SubPoints(notice), color = notice.color });
+                output.Add(new SubEvent { name = notice.name, login = notice.login, count = 1, points = SubPoints(notice), color = notice.color });
                 return;
             }
             if (notice.kind == SubNoticeKind.Cheer)
@@ -71,7 +71,7 @@ namespace TwitchColonists
                 if (points > 0)
                     output.Add(new SubEvent
                     {
-                        name = notice.name, bits = points * rate, points = points,
+                        name = notice.name, login = notice.login, bits = points * rate, points = points,
                         anonymous = notice.anonymous, color = notice.color,
                     });
                 return;
@@ -86,6 +86,7 @@ namespace TwitchColonists
             if (burst == null)
                 bursts[notice.login] = burst = new Burst();
             burst.name = notice.name;
+            burst.login = notice.login;
             burst.anonymous = notice.anonymous;
             if (!string.IsNullOrEmpty(notice.color))
                 burst.color = notice.color;
@@ -124,7 +125,7 @@ namespace TwitchColonists
             bool useAnnounced = burst.announced >= burst.gifts;
             output.Add(new SubEvent
             {
-                name = burst.name, anonymous = burst.anonymous, color = burst.color,
+                name = burst.name, login = burst.login, anonymous = burst.anonymous, color = burst.color,
                 count = useAnnounced ? burst.announced : burst.gifts,
                 points = useAnnounced ? burst.announcedPoints : burst.giftPoints,
             });

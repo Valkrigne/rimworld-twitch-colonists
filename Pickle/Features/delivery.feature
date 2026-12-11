@@ -27,3 +27,6 @@ Feature: Where rewards arrive, and the dev-mode mass spawn
     When I mass spawn 2 colonists nicknamed "Quinn"
     And "Quinn" subscribes
     Then a colonist nicknamed "Quinn3" arrives
+
+  Scenario: every reward has an icon for the compact buttons
+    Then every reward kind has an icon

@@ -52,6 +52,16 @@ namespace TwitchColonists.Tests
             Assert.Equal(points, Assert.Single(events).points);
         }
 
+        [Fact]
+        public void Events_CarryTheViewersLogin_SoTheyCanBeAskedInChat()
+        {
+            Add(Notice(SubNoticeKind.Sub, "alice", T0));
+            Add(Notice(SubNoticeKind.Cheer, "bob", T0, bits: 500));
+            Gifts("carol", 2, T0);
+            grouper.Flush(T0 + Quiet, events);
+            Assert.Equal(new[] { "alice", "bob", "carol" }, events.ConvertAll(e => e.login));
+        }
+
         // ---- Cheers ----
 
         [Fact]

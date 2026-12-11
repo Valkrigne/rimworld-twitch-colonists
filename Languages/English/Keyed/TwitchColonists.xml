@@ -22,6 +22,13 @@
   <TwitchColonists_Twitch_SettingsCategory>Twitch Colonists</TwitchColonists_Twitch_SettingsCategory>
   <TwitchColonists_Twitch_Status>Twitch: {0}</TwitchColonists_Twitch_Status>
   <TwitchColonists_Twitch_ConnectionHint>The channel and connection are set in the Twitch Connector mod settings. Read-only mode is enough: no login needed.</TwitchColonists_Twitch_ConnectionHint>
+  <TwitchColonists_Twitch_SectionGeneral>General</TwitchColonists_Twitch_SectionGeneral>
+  <TwitchColonists_Twitch_SectionRewards>Rewards</TwitchColonists_Twitch_SectionRewards>
+  <TwitchColonists_Twitch_SectionColonists>Colonists</TwitchColonists_Twitch_SectionColonists>
+  <TwitchColonists_Twitch_SectionTiers>Reward tiers</TwitchColonists_Twitch_SectionTiers>
+  <TwitchColonists_Twitch_SectionLog>Event log</TwitchColonists_Twitch_SectionLog>
+  <TwitchColonists_Twitch_ChatChoices>Let viewers choose their own reward in chat (needs a bot account)</TwitchColonists_Twitch_ChatChoices>
+  <TwitchColonists_Twitch_ChatChoicesTip>When Twitch Connector is logged in with a bot account, the bot asks the viewer in chat to choose their reward, with up to 3 options, before the popup comes up. When off, or in read-only mode, you always choose.</TwitchColonists_Twitch_ChatChoicesTip>
   <TwitchColonists_Twitch_PauseOnChoice>Pause the game while choosing a reward</TwitchColonists_Twitch_PauseOnChoice>
   <TwitchColonists_Twitch_FitGear>Fit Twitch colonists' gear to the colony</TwitchColonists_Twitch_FitGear>
   <TwitchColonists_Twitch_FitGearTip>Twitch colonists get gear that fits the colony: research decides how advanced it can be (tribal, industrial or spacer), and it's matched to what your colonists already wear and carry. When off, they arrive with the basic clothes any new colonist gets, and no weapon.</TwitchColonists_Twitch_FitGearTip>
@@ -34,17 +41,18 @@
   <TwitchColonists_Twitch_BitsEnabled>Bits count toward rewards</TwitchColonists_Twitch_BitsEnabled>
   <TwitchColonists_Twitch_BitsEnabledTip>Cheered bits earn reward points like subs. Each viewer's cheers add up (until the game closes), and every full "bits per point" becomes a point; the rest carries over. When off, cheers are ignored.</TwitchColonists_Twitch_BitsEnabledTip>
   <TwitchColonists_Twitch_BitsPerPoint>Bits per point</TwitchColonists_Twitch_BitsPerPoint>
-  <TwitchColonists_Twitch_TiersHeader>Rewards, in points: subs and bits are worth points as set above. Points from subs given at once are split into the largest rewards that fit, the rest into smaller ones. If more than one tier fits, you choose.</TwitchColonists_Twitch_TiersHeader>
+  <TwitchColonists_Twitch_TiersHeader>Rewards are bought with points: subs and bits are worth points as set above. Points from subs given at once are split into the largest rewards that fit, the rest into smaller ones. If more than one tier fits, you choose.</TwitchColonists_Twitch_TiersHeader>
   <TwitchColonists_Twitch_Subs>Points</TwitchColonists_Twitch_Subs>
   <TwitchColonists_Twitch_KindPawn>Colonist named after the subscriber</TwitchColonists_Twitch_KindPawn>
   <TwitchColonists_Twitch_KindSupplyCrate>Supply crate (trader stock)</TwitchColonists_Twitch_KindSupplyCrate>
   <TwitchColonists_Twitch_KindRaid>Trigger random raid</TwitchColonists_Twitch_KindRaid>
-  <TwitchColonists_Twitch_MaxHeader>Most of each reward one preset option may give (0 = no limit). If any option would give more, you choose the rewards yourself instead.</TwitchColonists_Twitch_MaxHeader>
+  <TwitchColonists_Twitch_TierMax>Max</TwitchColonists_Twitch_TierMax>
+  <TwitchColonists_Twitch_TierMaxTip>Max of this tier one preset option may give (0 = no limit). If any option would give more, you choose the rewards yourself instead.</TwitchColonists_Twitch_TierMaxTip>
   <TwitchColonists_Twitch_RemoveTier>Remove</TwitchColonists_Twitch_RemoveTier>
   <TwitchColonists_Twitch_AddTier>Add reward tier</TwitchColonists_Twitch_AddTier>
-  <TwitchColonists_Twitch_OptionPawn>{0}x colonist</TwitchColonists_Twitch_OptionPawn>
-  <TwitchColonists_Twitch_OptionSupplyCrate>{0}x supply crate</TwitchColonists_Twitch_OptionSupplyCrate>
-  <TwitchColonists_Twitch_OptionRaid>{0}x random raids</TwitchColonists_Twitch_OptionRaid>
+  <TwitchColonists_Twitch_OptionPawn>{0}x Colonist</TwitchColonists_Twitch_OptionPawn>
+  <TwitchColonists_Twitch_OptionSupplyCrate>{0}x Supply Crate</TwitchColonists_Twitch_OptionSupplyCrate>
+  <TwitchColonists_Twitch_OptionRaid>{0}x Random Raids</TwitchColonists_Twitch_OptionRaid>
   <TwitchColonists_Twitch_ChoiceTitle>{0}: {1}!</TwitchColonists_Twitch_ChoiceTitle>
   <TwitchColonists_Twitch_Worth>{0} subs, worth {1} points</TwitchColonists_Twitch_Worth>
   <TwitchColonists_Twitch_WorthOnePoint>1 sub, worth 1 point</TwitchColonists_Twitch_WorthOnePoint>
@@ -52,6 +60,19 @@
   <TwitchColonists_Twitch_WorthBitsOnePoint>{0} bits, worth 1 point</TwitchColonists_Twitch_WorthBitsOnePoint>
   <TwitchColonists_Twitch_WorthOne>1 sub, worth {1} points</TwitchColonists_Twitch_WorthOne>
   <TwitchColonists_Twitch_ChoicesWaiting>{0} more reward(s) waiting after this one.</TwitchColonists_Twitch_ChoicesWaiting>
+  <TwitchColonists_Twitch_ChatPrompt>@{0} thanks for {1}! Choose your reward: reply to this message, or mention @{3}, with just the letter. {2}</TwitchColonists_Twitch_ChatPrompt>
+  <TwitchColonists_Twitch_WaitingForChat>{0} ({1}) is choosing their reward in chat. If they don't answer within {2} seconds, it's up to you (see the mod settings).</TwitchColonists_Twitch_WaitingForChat>
+  <TwitchColonists_Twitch_PickedAtRandom>{0} didn't choose in chat in time; picked {1} at random: {2}.</TwitchColonists_Twitch_PickedAtRandom>
+  <TwitchColonists_Twitch_ChatPickedAtRandom>@{0} no answer in time, so I picked one at random: {1}</TwitchColonists_Twitch_ChatPickedAtRandom>
+  <TwitchColonists_Twitch_ChatAnswerSeconds>Time to choose in chat (seconds)</TwitchColonists_Twitch_ChatAnswerSeconds>
+  <TwitchColonists_Twitch_ChatAnswerSecondsTip>How long the viewer has to reply with a letter before the popup comes up (or a reward is picked at random), from 10 seconds to 10 minutes. 120 by default.</TwitchColonists_Twitch_ChatAnswerSecondsTip>
+  <TwitchColonists_Twitch_NoChatAnswer>If the viewer doesn't choose in time</TwitchColonists_Twitch_NoChatAnswer>
+  <TwitchColonists_Twitch_NoChatAnswerTip>With a bot account in Twitch Connector, the bot asks the viewer to choose their reward in chat first. This is what happens if they don't answer in time.</TwitchColonists_Twitch_NoChatAnswerTip>
+  <TwitchColonists_Twitch_NoChatAnswerPopup>Let me choose</TwitchColonists_Twitch_NoChatAnswerPopup>
+  <TwitchColonists_Twitch_NoChatAnswerRandom>Pick one at random</TwitchColonists_Twitch_NoChatAnswerRandom>
+  <TwitchColonists_Twitch_AwaitingChatTitle>Choosing in chat</TwitchColonists_Twitch_AwaitingChatTitle>
+  <TwitchColonists_Twitch_AwaitingChatTip>{0} was asked in chat to choose: {1}</TwitchColonists_Twitch_AwaitingChatTip>
+  <TwitchColonists_Twitch_ChosenInChat>{0} chose {1} in chat: {2}.</TwitchColonists_Twitch_ChosenInChat>
   <TwitchColonists_Twitch_ChoiceHint>Choose a reward.</TwitchColonists_Twitch_ChoiceHint>
   <TwitchColonists_Twitch_ChoiceManualHint>The preset rewards would be too large. Pick what to give; points left over are lost.</TwitchColonists_Twitch_ChoiceManualHint>
   <TwitchColonists_Twitch_ManualRow>{0} ({1} points each)</TwitchColonists_Twitch_ManualRow>

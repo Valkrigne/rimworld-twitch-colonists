@@ -10,6 +10,7 @@ namespace TwitchColonists
     {
         private const float DismissHoldSeconds = 3f;
 
+        private readonly PendingChoice pending;
         private readonly SubEvent ev;
         private readonly List<Dictionary<RewardKind, int>> options;
         private float dismissHoldStart = -1f; // realtime, so the hold works while paused
@@ -21,10 +22,11 @@ namespace TwitchColonists
         private readonly int[] counts;
         private readonly string[] buffers;
 
-        public Dialog_ChooseReward(SubEvent ev, List<Dictionary<RewardKind, int>> options)
+        public Dialog_ChooseReward(PendingChoice pending)
         {
-            this.ev = ev;
-            this.options = options;
+            this.pending = pending;
+            ev = pending.ev;
+            options = pending.options;
             forcePause = TwitchRewardsMod.Settings.pauseOnChoice;
             absorbInputAroundWindow = forcePause;
             draggable = true;
@@ -34,7 +36,7 @@ namespace TwitchColonists
             closeOnCancel = false;
             closeOnAccept = false;
 
-            manual = TwitchRewards.NeedsManual(options);
+            manual = pending.manual;
             if (manual)
             {
                 manualTiers = TwitchRewardsMod.Settings.tiers.Where(t => t.subs > 0 && t.subs <= ev.points)
@@ -44,6 +46,7 @@ namespace TwitchColonists
             }
         }
 
+        internal PendingChoice Pending => pending;
         internal SubEvent Event => ev;
         internal IReadOnlyList<Dictionary<RewardKind, int>> Choices => options;
         /// <summary>True when the presets would be too large, so the player sets the amounts.</summary>
@@ -56,9 +59,12 @@ namespace TwitchColonists
             TwitchRewards.Deliver(ev, option);
         }
 
+        // The preset options as text buttons, one per row, with the viewer's letter when they were asked in chat.
+        private const float OptionHeight = 35f, OptionGap = 6f;
+
         public override Vector2 InitialSize => manual
             ? new Vector2(640f, 260f + manualTiers.Count * RowHeight)
-            : new Vector2(420f, 180f + options.Count * 40f);
+            : new Vector2(500f, 180f + options.Count * (OptionHeight + OptionGap));
 
         public override void DoWindowContents(Rect inRect)
         {
@@ -84,14 +90,21 @@ namespace TwitchColonists
                 if (DoManualAllocation(inRect, ref y))
                     return;
             }
-            else foreach (Dictionary<RewardKind, int> option in options)
+            else
             {
-                if (Widgets.ButtonText(new Rect(inRect.x, y, inRect.width, 35f), TwitchRewards.Label(option)))
+                for (int i = 0; i < options.Count; i++)
                 {
-                    Choose(option);
-                    return;
+                    Dictionary<RewardKind, int> option = options[i];
+                    string label = TwitchRewards.Label(option);
+                    if (pending.askedInChat)
+                        label = ChatChoices.Letter(i) + ": " + label; // the letter the viewer was asked to reply with
+                    if (Widgets.ButtonText(new Rect(inRect.x, y, inRect.width, OptionHeight), label))
+                    {
+                        Choose(option);
+                        return;
+                    }
+                    y += OptionHeight + OptionGap;
                 }
-                y += 40f;
             }
 
             y += 5f;
@@ -112,8 +125,14 @@ namespace TwitchColonists
                 Rect row = new Rect(inRect.x, y, inRect.width, RowHeight - 4f);
                 Rect controls = new Rect(row.xMax - 240f, row.y, 240f, row.height);
 
+                float labelX = row.x;
+                if (RewardIcons.For(tier.kind) is Texture2D icon)
+                {
+                    GUI.DrawTexture(new Rect(row.x, row.y, row.height, row.height), icon);
+                    labelX += row.height + 6f;
+                }
                 Text.Anchor = TextAnchor.MiddleLeft;
-                Widgets.Label(new Rect(row.x, row.y, row.width - controls.width - 10f, row.height),
+                Widgets.Label(new Rect(labelX, row.y, controls.x - labelX - 10f, row.height),
                     "TwitchColonists_Twitch_ManualRow".Translate(TwitchRewardsMod.KindLabel(tier.kind), tier.subs));
                 Text.Anchor = TextAnchor.UpperLeft;
 

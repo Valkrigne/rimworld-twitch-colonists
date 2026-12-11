@@ -27,11 +27,10 @@ namespace TwitchColonists.Steps
 
         private class SavedSettings
         {
-            public bool pauseOnChoice, anyXenotype, fitGear, armColonists, bitsEnabled;
+            public bool pauseOnChoice, randomIfNoChatAnswer, chatChoices, anyXenotype, fitGear, armColonists, bitsEnabled;
             public float gearValueFactor;
-            public int pointsPerSub, bitsPerPoint;
+            public int pointsPerSub, bitsPerPoint, chatAnswerSeconds;
             public List<RewardTier> tiers;
-            public Dictionary<RewardKind, int> maxPerKind;
         }
 
         private SavedSettings saved;
@@ -54,11 +53,16 @@ namespace TwitchColonists.Steps
             TwitchRewardsSettings s = Settings;
             saved = saved ?? new SavedSettings
             {
-                pauseOnChoice = s.pauseOnChoice, anyXenotype = s.anyXenotype, fitGear = s.fitGear, armColonists = s.armColonists,
+                pauseOnChoice = s.pauseOnChoice, randomIfNoChatAnswer = s.randomIfNoChatAnswer, chatChoices = s.chatChoices, anyXenotype = s.anyXenotype, fitGear = s.fitGear, armColonists = s.armColonists,
                 bitsEnabled = s.bitsEnabled, gearValueFactor = s.gearValueFactor, pointsPerSub = s.pointsPerSub,
-                bitsPerPoint = s.bitsPerPoint, tiers = s.tiers, maxPerKind = s.maxPerKind,
+                bitsPerPoint = s.bitsPerPoint, chatAnswerSeconds = s.chatAnswerSeconds, tiers = s.tiers,
             };
             s.pauseOnChoice = false; // the game keeps running, so drop pods land
+            s.randomIfNoChatAnswer = false;
+            s.chatChoices = true;
+            // The simulated connection is a bot account, so viewers are asked in chat first: no waiting for them
+            // unless a scenario says so, and the popup comes up as without a bot.
+            s.chatAnswerSeconds = 0;
             s.anyXenotype = false;
             s.fitGear = true;
             s.armColonists = true;
@@ -67,7 +71,6 @@ namespace TwitchColonists.Steps
             s.bitsEnabled = true;
             s.bitsPerPoint = 500;
             s.tiers = TwitchRewardsSettings.DefaultTiers();
-            s.maxPerKind = TwitchRewardsSettings.DefaultMaxPerKind();
 
             // A clean slate: nothing left over from real chat or an earlier scenario.
             TwitchChatTesting.Begin();
@@ -91,7 +94,11 @@ namespace TwitchColonists.Steps
         public void NoBits(PickleContext ctx) => Settings.bitsEnabled = false;
 
         [Given("a reward may give at most {int} colonist(s)")]
-        public void MaxColonists(PickleContext ctx, int max) => Settings.maxPerKind[RewardKind.Pawn] = max;
+        public void MaxColonists(PickleContext ctx, int max)
+        {
+            foreach (RewardTier tier in Settings.tiers.Where(t => t.kind == RewardKind.Pawn))
+                tier.max = max;
+        }
 
         /// <summary>Puts the player's real connection and settings back, so one scenario can't reach the next.</summary>
         [AfterScenario]
@@ -107,15 +114,17 @@ namespace TwitchColonists.Steps
                 return;
             TwitchRewardsSettings s = Settings;
             s.pauseOnChoice = saved.pauseOnChoice;
+            s.randomIfNoChatAnswer = saved.randomIfNoChatAnswer;
+            s.chatChoices = saved.chatChoices;
             s.anyXenotype = saved.anyXenotype;
             s.fitGear = saved.fitGear;
             s.armColonists = saved.armColonists;
             s.bitsEnabled = saved.bitsEnabled;
             s.gearValueFactor = saved.gearValueFactor;
             s.pointsPerSub = saved.pointsPerSub;
+            s.chatAnswerSeconds = saved.chatAnswerSeconds;
             s.bitsPerPoint = saved.bitsPerPoint;
             s.tiers = saved.tiers;
-            s.maxPerKind = saved.maxPerKind;
             saved = null;
         }
 
@@ -329,14 +338,15 @@ namespace TwitchColonists.Steps
         /// <summary>The open popup plus those waiting behind it (one is shown at a time).</summary>
         [Then("there are {int} reward choices to make", TimeoutSeconds = 15f)]
         public Task ChoicesToMake(PickleContext ctx, int count) =>
-            ctx.AssertEventually(() => (OpenChoice() != null ? 1 : 0) + TwitchRewards.PendingChoiceCount == count,
+            ctx.AssertEventually(() => (OpenChoice() != null ? 1 : 0) + TwitchRewards.PendingChoiceCount + TwitchRewards.AwaitingChat.Count == count,
                 () => $"there should be {count} reward choices to make; {RewardState()}", 12f);
 
         [Then("no reward choice opens", TimeoutSeconds = 15f)]
         public async Task NoChoice(PickleContext ctx)
         {
             await WaitForGifts(ctx);
-            ctx.Assert(OpenChoice() == null && TwitchRewards.PendingChoiceCount == 0, $"no reward choice should open; {RewardState()}");
+            ctx.Assert(OpenChoice() == null && TwitchRewards.PendingChoiceCount == 0 && TwitchRewards.AwaitingChat.Count == 0,
+                $"no reward choice should open; {RewardState()}");
         }
 
         private async Task WaitForChoice(PickleContext ctx, string viewer) =>
@@ -359,9 +369,9 @@ namespace TwitchColonists.Steps
             ctx.AssertEventually(() => NewLog().Any(l => l.StartsWith($"Twitch reward from {viewer} (") && l.EndsWith("): " + reward)),
                 () => $"'{viewer}' should have been rewarded with '{reward}'; {RewardState()}", 12f);
 
-        [Then("the event log says {string}")]
-        public void LogSays(PickleContext ctx, string text) =>
-            ctx.Assert(NewLog().Any(l => l.Contains(text)), $"the event log should say '{text}'; {RewardState()}");
+        [Then("the event log says {string}", TimeoutSeconds = 15f)]
+        public Task LogSays(PickleContext ctx, string text) =>
+            ctx.AssertEventually(() => NewLog().Any(l => l.Contains(text)), () => $"the event log should say '{text}'; {RewardState()}", 12f);
 
         /// <summary>Lines written since the scenario began, text only.</summary>
         private List<string> NewLog() => LogLines().Skip(logStart).Select(l => l.Split('\t').ElementAtOrDefault(1) ?? l).ToList();
@@ -377,6 +387,74 @@ namespace TwitchColonists.Steps
                 return new List<string>();
             }
         }
+
+        // ---- Choosing in chat (the simulated connection is a bot account, "testbot") ----
+
+        /// <summary>A reply to the bot's message: Twitch puts "@testbot" in front, and the parent's login in a tag.</summary>
+        [When("{string} replies to the bot with {string}")]
+        public async Task RepliesToBot(PickleContext ctx, string viewer, string text)
+        {
+            string bot = TwitchChat.BotLogin;
+            Inject(ctx, viewer, false, "@" + bot + " " + text, ("reply-parent-user-login", bot));
+            await ctx.WaitFrames(2);
+        }
+
+        [When("{string} says {string} in chat")]
+        public async Task Says(PickleContext ctx, string viewer, string text)
+        {
+            Inject(ctx, viewer, false, text);
+            await ctx.WaitFrames(2);
+        }
+
+        [Then("the bot asked {string} to choose: {string}", TimeoutSeconds = 15f)]
+        public Task BotAsked(PickleContext ctx, string viewer, string options) =>
+            ctx.AssertEventually(() => PromptsTo(viewer).Any(m => m.EndsWith(" " + options)),
+                () => $"the bot should have asked '{viewer}' to choose '{options}'; it sent: {SentToChat()}", 12f);
+
+        [Given("viewers have {int} seconds to choose in chat")]
+        public void ChatAnswerTime(PickleContext ctx, int seconds) => Settings.chatAnswerSeconds = seconds;
+
+        [Given("a viewer who doesn't answer in chat gets a random reward")]
+        public void RandomIfNoAnswer(PickleContext ctx) => TwitchRewardsMod.Settings.randomIfNoChatAnswer = true;
+
+        /// <summary>Asked in chat, with no popup yet.</summary>
+        [Then("the reward choice for {string} is waiting for chat", TimeoutSeconds = 15f)]
+        public Task WaitingForChat(PickleContext ctx, string viewer) =>
+            ctx.AssertEventually(() => OpenChoice() == null
+                    && TwitchRewards.AwaitingChat.Any(c => string.Equals(c.ev.name, viewer, StringComparison.OrdinalIgnoreCase)),
+                () => $"the reward choice for '{viewer}' should be waiting for chat, with no popup; {RewardState()}", 12f);
+
+        [Then("the choosing-in-chat panel lists {string}", TimeoutSeconds = 15f)]
+        public Task PanelLists(PickleContext ctx, string viewers)
+        {
+            string[] names = viewers.Split(',').Select(n => n.Trim()).Where(n => n.Length > 0).ToArray();
+            return ctx.AssertEventually(() => Find.WindowStack.IsOpen<Window_AwaitingChat>()
+                    && TwitchRewards.AwaitingChat.Select(c => c.ev.name).OrderBy(n => n).SequenceEqual(names.OrderBy(n => n)),
+                () => $"the choosing-in-chat panel should list {viewers}; open: {Find.WindowStack.IsOpen<Window_AwaitingChat>()}, " +
+                      $"waiting: {string.Join(", ", TwitchRewards.AwaitingChat.Select(c => c.ev.name))}", 12f);
+        }
+
+        [Then("the choosing-in-chat panel is closed", TimeoutSeconds = 15f)]
+        public Task PanelClosed(PickleContext ctx) =>
+            ctx.AssertEventually(() => !Find.WindowStack.IsOpen<Window_AwaitingChat>(),
+                () => "the choosing-in-chat panel should have closed", 12f);
+
+        [Then("every reward kind has an icon")]
+        public void EveryKindHasAnIcon(PickleContext ctx)
+        {
+            var missing = TwitchRewards.Kinds.Where(k => RewardIcons.For(k) == null).ToList();
+            ctx.Assert(missing.Count == 0, "these reward kinds have no icon (the texture didn't load): " + string.Join(", ", missing));
+        }
+
+        [Then("the bot didn't ask {string} to choose")]
+        public void BotDidNotAsk(PickleContext ctx, string viewer) =>
+            ctx.Assert(!PromptsTo(viewer).Any(), $"the bot shouldn't have asked '{viewer}' to choose; it sent: {SentToChat()}");
+
+        private static IEnumerable<string> PromptsTo(string viewer) =>
+            TwitchChatTesting.Sent.Where(m => m.StartsWith("@" + viewer.ToLowerInvariant() + " ") && m.Contains(" A: "));
+
+        private static string SentToChat() =>
+            TwitchChatTesting.Sent.Count == 0 ? "nothing" : string.Join(" | ", TwitchChatTesting.Sent);
 
         // ---- The spawn point and the mass spawn ----
 
@@ -445,7 +523,7 @@ namespace TwitchColonists.Steps
         private string RewardState()
         {
             List<string> log = NewLog();
-            return $"choice open: {ChoiceLabels()}, choices waiting: {TwitchRewards.PendingChoiceCount}, " +
+            return $"choice open: {ChoiceLabels()}, choices waiting: {TwitchRewards.PendingChoiceCount}, waiting for chat: {TwitchRewards.AwaitingChat.Count}, " +
                    $"event log: {(log.Count == 0 ? "(nothing)" : string.Join(" | ", log))}";
         }
 
