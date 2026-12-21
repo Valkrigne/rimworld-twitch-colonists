@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Dubs Performance Analyzer profiles: its Modder tab gets one entry per element below.
+  No comments inside <Analyzer>: Dubs reads every node in it as an entry or a method name.
+-->
+<Analyzer>
+  <TwitchColonists_Update>
+    <Methods>
+      <li>TwitchColonists.TwitchRewardsComponent:GameComponentUpdate</li>
+      <li>TwitchColonists.TwitchRewards:ProcessNotices</li>
+      <li>TwitchColonists.TwitchRewards:CheckConnection</li>
+      <li>TwitchColonists.TwitchRewards:CheckChatTimeouts</li>
+      <li>TwitchColonists.TwitchRewards:ShowNextChoice</li>
+      <li>TwitchColonists.Window_AwaitingChat:ShowIfNeeded</li>
+      <li>TwitchColonists.GiftGrouper:Add</li>
+      <li>TwitchColonists.GiftGrouper:Flush</li>
+    </Methods>
+  </TwitchColonists_Update>
+  <TwitchColonists_Chat>
+    <Methods>
+      <li>TwitchColonists.SubNoticeParser:TryParse</li>
+      <li>TwitchColonists.TwitchRewards:AnswerFromChat</li>
+      <li>TwitchColonists.ChatChoices:TryReadAnswer</li>
+    </Methods>
+  </TwitchColonists_Chat>
+  <TwitchColonists_Rewards>
+    <Methods>
+      <li>TwitchColonists.TwitchRewards:Handle</li>
+      <li>TwitchColonists.TwitchRewards:Deliver</li>
+    </Methods>
+    <Types>
+      <li>TwitchColonists.PawnReward</li>
+      <li>TwitchColonists.RaidReward</li>
+      <li>TwitchColonists.SupplyCrateReward</li>
+      <li>TwitchColonists.ProgressionGear</li>
+    </Types>
+  </TwitchColonists_Rewards>
+  <TwitchColonists_UI>
+    <Methods>
+      <li>TwitchColonists.Dialog_ChooseReward:DoWindowContents</li>
+      <li>TwitchColonists.Window_AwaitingChat:DoWindowContents</li>
+      <li>TwitchColonists.Dialog_TwitchEventLog:DoWindowContents</li>
+      <li>TwitchColonists.TwitchRewardsMod:DoSettingsWindowContents</li>
+    </Methods>
+  </TwitchColonists_UI>
+</Analyzer>
