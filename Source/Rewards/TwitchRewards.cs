@@ -6,57 +6,6 @@ using Verse;
 
 namespace TwitchColonists
 {
-    /// <summary>The rewards a tier can give. Each has its own class under Rewards/; <see cref="TwitchRewards.Deliver"/> picks which.</summary>
-    public enum RewardKind
-    {
-        Pawn,
-        SupplyCrate,
-        Raid,
-    }
-
-    [DefOf]
-    public static class TwitchRewardsDefOf
-    {
-        public static ThingDef TwitchColonists_TwitchSpawnPoint;
-
-        static TwitchRewardsDefOf() => DefOfHelper.EnsureInitializedInCtor(typeof(TwitchRewardsDefOf));
-    }
-
-    /// <summary>Hands queued Twitch events to the game on the main thread. Created by the game via reflection.</summary>
-    public class TwitchRewardsComponent : GameComponent
-    {
-        public TwitchRewardsComponent(Game game)
-        {
-            TwitchRewards.ClearPendingChoices();
-        }
-
-        public override void GameComponentUpdate()
-        {
-            // Wait for a colony to deliver to; events received meanwhile stay queued. Before Playing (e.g. new-game
-            // setup on the Entry scene) the game has no world yet, so AnyPlayerHomeMap would throw.
-            if (Current.ProgramState != ProgramState.Playing || Find.AnyPlayerHomeMap == null)
-                return;
-            TwitchRewards.ProcessNotices();
-            TwitchRewards.CheckConnection();
-            TwitchRewards.CheckChatTimeouts();
-            Window_AwaitingChat.ShowIfNeeded();
-            TwitchRewards.ShowNextChoice(); // once the open choice is answered, the next one appears
-        }
-    }
-
-    /// <summary>A reward waiting for the player's (or, when <see cref="askedInChat"/>, the viewer's) choice.</summary>
-    public class PendingChoice
-    {
-        public SubEvent ev;
-        public List<Dictionary<RewardKind, int>> options;
-        /// <summary>The viewer was asked in chat (<see cref="ChatChoices.Prompt"/>), so the buttons show their letters.</summary>
-        public bool askedInChat;
-        /// <summary>The player sets the amounts by hand (<see cref="TwitchRewards.NeedsManual"/>), so the viewer isn't asked.</summary>
-        public bool manual;
-        /// <summary>When the viewer was asked (realtime, so pausing doesn't stretch it).</summary>
-        public float askedAt;
-    }
-
     public static class TwitchRewards
     {
         public static readonly RewardKind[] Kinds = (RewardKind[])System.Enum.GetValues(typeof(RewardKind));
