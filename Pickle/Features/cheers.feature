@@ -15,7 +15,7 @@ Feature: Cheers are banked per viewer until they make a point
   Scenario: a big cheer is worth several points
     When "Lou" cheers 1000 bits
     Then colonists nicknamed "Lou1, Lou2" arrive
-    And "Lou" was rewarded with "2x colonist"
+    And "Lou" was rewarded with "2x Colonist"
 
   Scenario: the bits per point setting sets the rate
     Given every 100 bits make a point

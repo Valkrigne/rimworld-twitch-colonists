@@ -8,13 +8,13 @@ Feature: Gifted subs are counted once per gift, however Twitch sends them
     When "Erin" gifts 3 subs
     And I wait for the gifts to be counted
     Then colonists nicknamed "Erin1, Erin2, Erin3" arrive
-    And "Erin" was rewarded with "3x colonist"
+    And "Erin" was rewarded with "3x Colonist"
 
   Scenario: the announcement may come after the gifts
     When "Finn" gifts 3 subs, announced last
     And I wait for the gifts to be counted
     Then colonists nicknamed "Finn1, Finn2, Finn3" arrive
-    And "Finn" was rewarded with "3x colonist"
+    And "Finn" was rewarded with "3x Colonist"
 
   Scenario: gifts without an announcement still count
     When "Gus" gifts 2 subs without an announcement
@@ -25,32 +25,32 @@ Feature: Gifted subs are counted once per gift, however Twitch sends them
     When "Hana" gifts 5 subs
     And I wait for the gifts to be counted
     Then the reward choice for "Hana" has 2 options
-    And the reward choice for "Hana" offers "1x supply crate"
-    And the reward choice for "Hana" offers "5x colonist"
-    When I choose the reward "1x supply crate"
-    Then "Hana" was rewarded with "1x supply crate"
+    And the reward choice for "Hana" offers "1x Supply Crate"
+    And the reward choice for "Hana" offers "5x Colonist"
+    When I choose the reward "1x Supply Crate"
+    Then "Hana" was rewarded with "1x Supply Crate"
     And no new colonist is nicknamed after "Hana"
 
   Scenario: ten gifted subs offer every mix of crates and colonists
     When "Kim" gifts 10 subs
     And I wait for the gifts to be counted
     Then the reward choice for "Kim" has 3 options
-    And the reward choice for "Kim" offers "2x supply crate"
-    And the reward choice for "Kim" offers "1x supply crate + 5x colonist"
-    And the reward choice for "Kim" offers "10x colonist"
-    When I choose the reward "1x supply crate + 5x colonist"
-    Then "Kim" was rewarded with "1x supply crate + 5x colonist"
+    And the reward choice for "Kim" offers "2x Supply Crate"
+    And the reward choice for "Kim" offers "1x Supply Crate + 5x Colonist"
+    And the reward choice for "Kim" offers "10x Colonist"
+    When I choose the reward "1x Supply Crate + 5x Colonist"
+    Then "Kim" was rewarded with "1x Supply Crate + 5x Colonist"
     And colonists nicknamed "Kim1, Kim2, Kim3, Kim4, Kim5" arrive
 
   Scenario: two viewers gifting at once get a reward each
     When "Rex" and "Sam" each gift 6 subs at once
     And I wait for the gifts to be counted
     Then there are 2 reward choices to make
-    When I choose the reward "6x colonist"
-    And I choose the reward "6x colonist"
+    When I choose the reward "6x Colonist"
+    And I choose the reward "6x Colonist"
     Then colonists nicknamed "Rex1, Rex2, Rex3, Rex4, Rex5, Rex6, Sam1, Sam2, Sam3, Sam4, Sam5, Sam6" arrive
-    And "Rex" was rewarded with "6x colonist"
-    And "Sam" was rewarded with "6x colonist"
+    And "Rex" was rewarded with "6x Colonist"
+    And "Sam" was rewarded with "6x Colonist"
 
   Scenario: anonymous gifts bring colonists with their own names
     When an anonymous viewer gifts 2 subs

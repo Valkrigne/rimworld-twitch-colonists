@@ -7,19 +7,19 @@ Feature: With a bot account, viewers choose their own reward in chat
   Scenario: the gifter replies to the bot with a letter
     When "Kim" gifts 10 subs
     And I wait for the gifts to be counted
-    Then the bot asked "Kim" to choose: "A: 2x supply crate, B: 1x supply crate + 5x colonist, C: 10x colonist"
+    Then the bot asked "Kim" to choose: "A: 2x Supply Crate, B: 1x Supply Crate + 5x Colonist, C: 10x Colonist"
     When "Kim" replies to the bot with "b"
-    Then "Kim" was rewarded with "1x supply crate + 5x colonist"
+    Then "Kim" was rewarded with "1x Supply Crate + 5x Colonist"
     And colonists nicknamed "Kim1, Kim2, Kim3, Kim4, Kim5" arrive
     And there are 0 reward choices to make
 
   Scenario: the gifter mentions the bot with a letter
     When "Kim" gifts 5 subs
     And I wait for the gifts to be counted
-    Then the bot asked "Kim" to choose: "A: 1x supply crate, B: 5x colonist"
+    Then the bot asked "Kim" to choose: "A: 1x Supply Crate, B: 5x Colonist"
     When "Kim" says "@testbot B" in chat
     Then colonists nicknamed "Kim1, Kim2, Kim3, Kim4, Kim5" arrive
-    And the event log says "Kim chose B in chat: 5x colonist."
+    And the event log says "Kim chose B in chat: 5x Colonist."
 
   Scenario: only the gifter's answer counts, and only when it's to the bot
     When "Kim" gifts 5 subs
@@ -64,10 +64,10 @@ Feature: With a bot account, viewers choose their own reward in chat
     When "Kim" gifts 5 subs
     And I wait for the gifts to be counted
     Then the reward choice for "Kim" is waiting for chat
-    And the bot asked "Kim" to choose: "A: 1x supply crate, B: 5x colonist"
+    And the bot asked "Kim" to choose: "A: 1x Supply Crate, B: 5x Colonist"
     And the choosing-in-chat panel lists "Kim"
     When "Kim" replies to the bot with "a"
-    Then "Kim" was rewarded with "1x supply crate"
+    Then "Kim" was rewarded with "1x Supply Crate"
     And there are 0 reward choices to make
     And the choosing-in-chat panel is closed
 

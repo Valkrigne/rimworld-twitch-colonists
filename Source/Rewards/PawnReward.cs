@@ -18,19 +18,20 @@ namespace TwitchColonists
             TwitchRewardsSettings settings = TwitchRewardsMod.Settings;
             bool armed = settings.fitGear && settings.armColonists;
             string nick = "";
+            string full = ev.anonymous ? null : NickName(ev.name);
             bool numbered = false;
             if (!ev.anonymous)
             {
                 // The lookup uses a fixed base (room for a 4-digit number, like the dialog) so a long name's
                 // colonists are always found; the nickname itself keeps as much of the name as fits.
-                nick = Truncate(ev.name, Dialog_SpawnColonists.MaxNickLength - 4);
-                numbered = count > 1 || MassColonistsDebugActions.HighestExistingNumber(nick, ev.name) > 0;
+                nick = Truncate(full, Dialog_SpawnColonists.MaxNickLength - 4);
+                numbered = count > 1 || MassColonistsDebugActions.HighestExistingNumber(nick, full) > 0;
             }
             MassColonistsDebugActions.Spawn(new SpawnOptions
             {
                 count = count,
                 nick = nick,
-                fullNick = ev.anonymous ? null : ev.name,
+                fullNick = full,
                 numbered = numbered,
                 favoriteColor = ev.anonymous ? null : MatchColor(ev.color),
                 // Picked before these colonists exist, so they don't count toward the colony's gear median.
@@ -40,6 +41,12 @@ namespace TwitchColonists
                 anyXenotype = settings.anyXenotype,
             }, cell, map);
         }
+
+        /// <summary>
+        /// A viewer's name as a nickname: underscores (allowed on Twitch, not in RimWorld's names, so the rename dialog
+        /// would refuse the name) become hyphens. Chat and the event log keep the viewer's real name.
+        /// </summary>
+        public static string NickName(string name) => name.Replace('_', '-');
 
         private static string Truncate(string text, int max) => text.Length > max ? text.Substring(0, max) : text;
 

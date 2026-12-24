@@ -19,6 +19,12 @@ namespace TwitchColonists.Tests
             Assert.Equal(nick, MassColonistsDebugActions.NickFor(full, numbered, number));
 
         [Theory]
+        [InlineData("Cool_Guy_99", "Cool-Guy-99")] // RimWorld's names don't allow underscores
+        [InlineData("Alice", "Alice")]
+        public void NickName_UnderscoresBecomeHyphens(string viewer, string nick) =>
+            Assert.Equal(nick, PawnReward.NickName(viewer));
+
+        [Theory]
         [InlineData("Alice", 1)]
         [InlineData("alice", 1)]      // case-insensitive
         [InlineData("Alice1", 1)]
